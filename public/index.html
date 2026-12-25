@@ -8,7 +8,7 @@
   <meta property="og:title" content="Ranchi Pathology — Your Health, Our Priority">
   <meta property="og:description" content="Reliable diagnostic testing, home blood collection, and secure online reports across Chandwa, Lohardaga, and Ranchi, Jharkhand.">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261215f">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261225m">
   <style>
     .page-content { padding-top: 72px; }
     
@@ -58,9 +58,15 @@
       margin: 0 auto var(--space-6);
       border-radius: 18px;
       overflow: hidden;
-      background: rgba(255, 255, 255, 0.8);
-      box-shadow: 0 12px 32px -4px rgba(20, 85, 192, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.85);
+      box-shadow: 0 14px 36px -6px rgba(0, 62, 151, 0.15);
+      outline: 1px solid oklch(0 0 0 / 0.08);
+      outline-offset: -1px;
+      transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .hero-visual-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 42px -6px rgba(0, 62, 151, 0.2);
     }
     .hero-visual-card img {
       width: 100%;
@@ -161,10 +167,10 @@
     .partner-logos-strip {
       max-width: 620px;
       margin: 0 auto var(--space-5);
-      padding: var(--space-3) var(--space-4);
-      background: rgba(255, 255, 255, 0.85);
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.88);
       border: 1px solid rgba(20, 99, 197, 0.12);
-      border-radius: var(--radius-xl);
+      border-radius: 20px;
       box-shadow: 0 4px 20px rgba(0, 62, 151, 0.05);
       text-align: center;
     }
@@ -174,23 +180,28 @@
       letter-spacing: 0.08em;
       text-transform: uppercase;
       color: var(--muted);
-      margin-bottom: var(--space-3);
+      margin-bottom: var(--space-2);
     }
     .partner-logos-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--space-3);
+      gap: 10px;
       align-items: center;
     }
     .partner-logo-card {
       background: #ffffff;
       border: 1px solid rgba(20, 99, 197, 0.1);
-      border-radius: var(--radius-lg);
+      border-radius: 12px;
       padding: 10px 14px;
       height: 64px;
       display: flex;
       align-items: center;
       justify-content: center;
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .partner-logo-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(0, 62, 151, 0.08);
     }
     .partner-logo-card img {
       max-height: 42px;
@@ -490,9 +501,9 @@
     <!-- Hero Section -->
     <section class="hero-section">
       <div class="container">
-        <div class="hero-content fade-in">
+        <div class="hero-content">
           <!-- Partner Labs Strip (Top of Home) -->
-          <div class="partner-logos-strip">
+          <div class="partner-logos-strip rp-rise">
             <div class="partner-logos-label">Partnered Diagnostic Labs</div>
             <div class="partner-logos-grid">
               <div class="partner-logo-card">
@@ -504,33 +515,24 @@
             </div>
           </div>
 
-          <div class="hero-badge">
+          <div class="hero-badge rp-rise rp-d1">
             <span class="badge badge-blue">
               <span class="icon-slot" data-icon="shield"></span>
               &nbsp;Diagnostic Pathology Services &bull; Jharkhand
             </span>
           </div>
-          <h1 class="hero-title">
-            Your Health, <span>Our Priority.</span>
+          <h1 class="hero-title rp-rise rp-d2">
+            Your Health, <span class="rp-word-rotator" id="hero-word-rotator">Our Priority.</span>
           </h1>
-          <p class="hero-subtitle">
+          <p class="hero-subtitle rp-rise rp-d3">
             Reliable diagnostic testing, convenient bookings and trusted healthcare services across Chandwa, Lohardaga, and Ranchi.
           </p>
 
-          <!-- 3D Glassmorphic Clinical Hero Visual Card -->
-          <div class="hero-visual-card">
-            <img src="/assets/images/hero-dna.jpg" alt="3D Glassmorphic Clinical Diagnostics Illustration">
-            <div class="hero-visual-overlay"></div>
-            <div class="hero-visual-pill">
-              <span class="hero-visual-dot"></span>
-              <span>Chandwa · Lohardaga · Ranchi &bull; Digital Reports</span>
-            </div>
-          </div>
-
-          <div class="hero-actions">
+          <div class="hero-actions rp-rise rp-d4">
             <a href="/booking.html" class="btn btn-primary btn-lg">
               <span class="icon-slot" data-icon="calendar"></span>
               <span>Book a Test</span>
+              <span class="card-arrow-kick icon-slot" data-icon="arrowRight"></span>
             </a>
             <a href="/tests.html" class="btn btn-secondary btn-lg">
               <span class="icon-slot" data-icon="flask"></span>
@@ -539,74 +541,45 @@
           </div>
 
           <!-- Hero Search Box -->
-          <div class="hero-search">
+          <div class="hero-search rp-rise rp-d4" id="home-search-wrap">
+            <div class="hero-search-ring" aria-hidden="true"></div>
             <div class="hero-search-icon icon-slot" data-icon="search"></div>
             <input type="text" id="home-search-input" class="form-input" placeholder="Search blood test, lipid profile, CBC, thyroid..." aria-label="Search diagnostic tests">
             <button type="button" id="home-search-btn" class="btn btn-primary hero-search-btn">
               <span>Search</span>
             </button>
           </div>
-
-          <!-- Trust Quick Stats -->
-          <div class="trust-stat-grid">
-            <div class="glass-card-static trust-stat-card">
-              <div class="trust-stat-value">Wide</div>
-              <div class="trust-stat-label">Test Catalogue</div>
-            </div>
-            <div class="glass-card-static trust-stat-card">
-              <div class="trust-stat-value">3</div>
-              <div class="trust-stat-label">Branch Locations</div>
-            </div>
-            <div class="glass-card-static trust-stat-card">
-              <div class="trust-stat-value">Home</div>
-              <div class="trust-stat-label">Sample Collection</div>
-            </div>
-            <div class="glass-card-static trust-stat-card">
-              <div class="trust-stat-value">Online</div>
-              <div class="trust-stat-label">Secure Reports</div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- Trust Features Section (4 Cards) -->
-    <section class="section" style="background: rgba(255,255,255,0.3); border-top: 1px solid rgba(20,99,197,0.06); border-bottom: 1px solid rgba(20,99,197,0.06);">
-      <div class="container">
-        <div style="text-align: center; max-width: 650px; margin: 0 auto var(--space-8);">
-          <span class="badge badge-green" style="margin-bottom: var(--space-2);">Why Ranchi Pathology</span>
-          <h2 class="section-title">Healthcare Services Designed Around You</h2>
-          <p class="section-subtitle">Focused on reliable diagnostic testing, simple booking, and secure report delivery.</p>
+    <!-- Infinite Test Strip Marquee -->
+    <div class="rp-marquee-wrap" aria-label="Popular Diagnostic Panels">
+      <div class="rp-marquee-track">
+        <div class="rp-marquee-group">
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Complete Blood Count (CBC)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Thyroid Profile (T3, T4, TSH)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>HbA1c &amp; Diabetes Care</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Lipid &amp; Heart Health</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Liver Function (LFT)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Kidney Function (KFT)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Vitamin D &amp; B12</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Home Sample Collection</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Ranchi Pathology · Thyrocare · Dr Lal PathLabs</span>
         </div>
-
-        <div class="features-grid">
-          <!-- Feature 1 -->
-          <div class="glass-card feature-card">
-            <div class="feature-icon-box icon-slot" data-icon="shield"></div>
-            <h3>Reliable Diagnostic Services</h3>
-            <p>Organized sample processing, clear test preparation guidance, and transparent pricing across routine and specialized panels.</p>
-          </div>
-          <!-- Feature 2 -->
-          <div class="glass-card feature-card">
-            <div class="feature-icon-box icon-slot" data-icon="truck"></div>
-            <h3>Convenient Home Collection</h3>
-            <p>Schedule doorstep sample collection in Chandwa, Lohardaga, and Ranchi during your preferred time slot.</p>
-          </div>
-          <!-- Feature 3 -->
-          <div class="glass-card feature-card">
-            <div class="feature-icon-box icon-slot" data-icon="building"></div>
-            <h3>Multiple Branch Locations</h3>
-            <p>Visit any of our three branches in Chandwa, Lohardaga, and Ranchi with slot-based scheduling.</p>
-          </div>
-          <!-- Feature 4 -->
-          <div class="glass-card feature-card">
-            <div class="feature-icon-box icon-slot" data-icon="fileText"></div>
-            <h3>Secure Online Reports</h3>
-            <p>Track your booking progress online and download your medical reports securely using your private tracking link.</p>
-          </div>
+        <div class="rp-marquee-group" aria-hidden="true">
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Complete Blood Count (CBC)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Thyroid Profile (T3, T4, TSH)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>HbA1c &amp; Diabetes Care</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Lipid &amp; Heart Health</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Liver Function (LFT)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Kidney Function (KFT)</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Vitamin D &amp; B12</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Home Sample Collection</span>
+          <span class="rp-marquee-item"><span class="rp-marquee-dot"></span>Ranchi Pathology · Thyrocare · Dr Lal PathLabs</span>
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- Popular Test Categories Section -->
     <section class="section">
@@ -633,8 +606,206 @@
       </div>
     </section>
 
+    <!-- Who Is It For — Family Care Accordion Rail (After Popular Test Categories) -->
+    <section class="section" id="who-section" style="background: rgba(255,255,255,0.34); border-top: 1px solid rgba(20,99,197,0.06); border-bottom: 1px solid rgba(20,99,197,0.06);">
+      <div class="container">
+        <div style="text-align: center; max-width: 660px; margin: 0 auto var(--space-8);">
+          <span class="badge badge-blue" style="margin-bottom: var(--space-2);">Care For Every Generation</span>
+          <h2 class="section-title">Diagnostics Tailored for Your Family</h2>
+          <p class="section-subtitle">Hover or tap a care profile to explore recommended blood panels and preventive checkups.</p>
+        </div>
+
+        <div class="who-rail" id="who-rail">
+          <!-- Card 1: Senior Care -->
+          <div class="who-card reveal-item" tabindex="0" style="--d:0ms;">
+            <div class="who-card-rings" aria-hidden="true"></div>
+            <div class="who-wx">
+              <div class="who-wn">Senior Care</div>
+              <div class="who-open-head">
+                <div class="who-eyebrow">Popular for Elders</div>
+                <div class="who-title">Heart, kidney &amp; sugar</div>
+              </div>
+            </div>
+            <div class="who-card-media" aria-hidden="true">
+              <video muted loop playsinline preload="metadata" poster="/assets/images/care-fullbody.jpg">
+                <source src="/assets/video/lab-showcase.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="who-wl">
+              <div class="who-ws">
+                <span>Heart, kidney, sugar</span>
+                <span class="who-wa">→</span>
+              </div>
+              <div class="who-wg">
+                <a href="/packages.html" class="who-wp" style="--i:2;">
+                  <div class="who-wp-top"><span class="who-wt">Senior Full Body</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">70+ vital markers</div>
+                </a>
+                <a href="/tests.html?category=5" class="who-wp" style="--i:3;">
+                  <div class="who-wp-top"><span class="who-wt">Kidney (KFT)</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Creatinine &amp; urea</div>
+                </a>
+                <a href="/tests.html?category=2" class="who-wp" style="--i:4;">
+                  <div class="who-wp-top"><span class="who-wt">HbA1c Sugar</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">3-month average</div>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Women's Care (Default Open) -->
+          <div class="who-card is-open reveal-item" tabindex="0" style="--d:60ms;">
+            <div class="who-card-rings" aria-hidden="true"></div>
+            <div class="who-wx">
+              <div class="who-wn">Women's Care</div>
+              <div class="who-open-head">
+                <div class="who-eyebrow">Popular for Women</div>
+                <div class="who-title">Thyroid, iron &amp; wellness</div>
+              </div>
+            </div>
+            <div class="who-card-media" aria-hidden="true">
+              <video muted loop playsinline preload="metadata" poster="/assets/images/cat-thyroid.jpg">
+                <source src="/assets/video/lab-showcase.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="who-wl">
+              <div class="who-ws">
+                <span>Thyroid &amp; iron</span>
+                <span class="who-wa">→</span>
+              </div>
+              <div class="who-wg">
+                <a href="/tests.html?category=3" class="who-wp" style="--i:2;">
+                  <div class="who-wp-top"><span class="who-wt">Thyroid Total</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">T3, T4 &amp; TSH</div>
+                </a>
+                <a href="/tests.html?category=1" class="who-wp" style="--i:3;">
+                  <div class="who-wp-top"><span class="who-wt">CBC &amp; Iron</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Hemoglobin check</div>
+                </a>
+                <a href="/packages.html" class="who-wp" style="--i:4;">
+                  <div class="who-wp-top"><span class="who-wt">Vitamin D &amp; B12</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Bone &amp; energy</div>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Men's Health -->
+          <div class="who-card reveal-item" tabindex="0" style="--d:120ms;">
+            <div class="who-card-rings" aria-hidden="true"></div>
+            <div class="who-wx">
+              <div class="who-wn">Men's Health</div>
+              <div class="who-open-head">
+                <div class="who-eyebrow">Popular for Men</div>
+                <div class="who-title">Liver, lipid &amp; stamina</div>
+              </div>
+            </div>
+            <div class="who-card-media" aria-hidden="true">
+              <video muted loop playsinline preload="metadata" poster="/assets/images/cat-liver.jpg">
+                <source src="/assets/video/lab-showcase.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="who-wl">
+              <div class="who-ws">
+                <span>Liver &amp; lipid</span>
+                <span class="who-wa">→</span>
+              </div>
+              <div class="who-wg">
+                <a href="/tests.html?category=6" class="who-wp" style="--i:2;">
+                  <div class="who-wp-top"><span class="who-wt">Lipid Profile</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Heart &amp; cholesterol</div>
+                </a>
+                <a href="/tests.html?category=4" class="who-wp" style="--i:3;">
+                  <div class="who-wp-top"><span class="who-wt">Liver (LFT)</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">SGOT, SGPT, bilirubin</div>
+                </a>
+                <a href="/tests.html?category=2" class="who-wp" style="--i:4;">
+                  <div class="who-wp-top"><span class="who-wt">Fasting Sugar</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Baseline glucose</div>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 4: Diabetes & Heart -->
+          <div class="who-card reveal-item" tabindex="0" style="--d:180ms;">
+            <div class="who-card-rings" aria-hidden="true"></div>
+            <div class="who-wx">
+              <div class="who-wn">Diabetes &amp; Heart</div>
+              <div class="who-open-head">
+                <div class="who-eyebrow">Chronic Care</div>
+                <div class="who-title">Sugar &amp; cardiac control</div>
+              </div>
+            </div>
+            <div class="who-card-media" aria-hidden="true">
+              <video muted loop playsinline preload="metadata" poster="/assets/images/cat-diabetes.jpg">
+                <source src="/assets/video/lab-showcase.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="who-wl">
+              <div class="who-ws">
+                <span>HbA1c &amp; cardiac</span>
+                <span class="who-wa">→</span>
+              </div>
+              <div class="who-wg">
+                <a href="/tests.html?category=2" class="who-wp" style="--i:2;">
+                  <div class="who-wp-top"><span class="who-wt">HbA1c + FBS</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Complete sugar panel</div>
+                </a>
+                <a href="/tests.html?category=6" class="who-wp" style="--i:3;">
+                  <div class="who-wp-top"><span class="who-wt">Lipid Complete</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">HDL, LDL &amp; TG</div>
+                </a>
+                <a href="/packages.html" class="who-wp" style="--i:4;">
+                  <div class="who-wp-top"><span class="who-wt">Diabetes Pack</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Bundled savings</div>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 5: Full Body -->
+          <div class="who-card reveal-item" tabindex="0" style="--d:240ms;">
+            <div class="who-card-rings" aria-hidden="true"></div>
+            <div class="who-wx">
+              <div class="who-wn">Full Body</div>
+              <div class="who-open-head">
+                <div class="who-eyebrow">Annual Checkup</div>
+                <div class="who-title">Complete body screening</div>
+              </div>
+            </div>
+            <div class="who-card-media" aria-hidden="true">
+              <video muted loop playsinline preload="metadata" poster="/assets/images/cat-fullbody.jpg">
+                <source src="/assets/video/lab-showcase.mp4" type="video/mp4">
+              </video>
+            </div>
+            <div class="who-wl">
+              <div class="who-ws">
+                <span>70+ parameters</span>
+                <span class="who-wa">→</span>
+              </div>
+              <div class="who-wg">
+                <a href="/packages.html" class="who-wp" style="--i:2;">
+                  <div class="who-wp-top"><span class="who-wt">Full Body Pack</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">All vital organs</div>
+                </a>
+                <a href="/tests.html?category=1" class="who-wp" style="--i:3;">
+                  <div class="who-wp-top"><span class="who-wt">CBC + Urine</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Routine baseline</div>
+                </a>
+                <a href="/booking.html" class="who-wp" style="--i:4;">
+                  <div class="who-wp-top"><span class="who-wt">Book Home Visit</span><span class="who-wa">→</span></div>
+                  <div class="who-wm">Free doorstep draw</div>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Featured Health Packages Section -->
-    <section class="section" style="background: rgba(255,255,255,0.4); border-top: 1px solid rgba(20,99,197,0.06);">
+    <section class="section">
       <div class="container">
         <div style="text-align: center; max-width: 680px; margin: 0 auto var(--space-8);">
           <span class="badge badge-green" style="margin-bottom: var(--space-2);">Cost-Saving Preventive Care</span>
@@ -658,6 +829,48 @@
       </div>
     </section>
 
+    <!-- Why Ranchi Pathology Section (After All Packages) -->
+    <section class="section" style="background: rgba(255,255,255,0.4); border-top: 1px solid rgba(20,99,197,0.06); border-bottom: 1px solid rgba(20,99,197,0.06);">
+      <div class="container">
+        <div style="text-align: center; max-width: 650px; margin: 0 auto var(--space-8);">
+          <span class="badge badge-green" style="margin-bottom: var(--space-2);">Why Ranchi Pathology</span>
+          <h2 class="section-title">Healthcare Services Designed Around You</h2>
+          <p class="section-subtitle">Focused on reliable diagnostic testing, simple booking, and secure report delivery.</p>
+        </div>
+
+        <div class="features-grid">
+          <!-- Feature 1 -->
+          <div class="glass-card feature-card card-spotlight reveal-item" style="--d:0ms;">
+            <div class="card-rings" aria-hidden="true"></div>
+            <div class="feature-icon-box icon-slot" data-icon="shield"></div>
+            <h3>Reliable Diagnostic Services</h3>
+            <p>Organized sample processing, clear test preparation guidance, and transparent pricing across routine and specialized panels.</p>
+          </div>
+          <!-- Feature 2 -->
+          <div class="glass-card feature-card card-spotlight reveal-item" style="--d:60ms;">
+            <div class="card-rings" aria-hidden="true"></div>
+            <div class="feature-icon-box icon-slot" data-icon="truck"></div>
+            <h3>Convenient Home Collection</h3>
+            <p>Schedule doorstep sample collection in Chandwa, Lohardaga, and Ranchi during your preferred time slot.</p>
+          </div>
+          <!-- Feature 3 -->
+          <div class="glass-card feature-card card-spotlight reveal-item" style="--d:120ms;">
+            <div class="card-rings" aria-hidden="true"></div>
+            <div class="feature-icon-box icon-slot" data-icon="building"></div>
+            <h3>Multiple Branch Locations</h3>
+            <p>Visit any of our three branches in Chandwa, Lohardaga, and Ranchi with slot-based scheduling.</p>
+          </div>
+          <!-- Feature 4 -->
+          <div class="glass-card feature-card card-spotlight reveal-item" style="--d:180ms;">
+            <div class="card-rings" aria-hidden="true"></div>
+            <div class="feature-icon-box icon-slot" data-icon="fileText"></div>
+            <h3>Secure Online Reports</h3>
+            <p>Track your booking progress online and download your medical reports securely using your private tracking link.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Home Sample Collection Explanation Section -->
     <section class="section">
       <div class="container">
@@ -669,6 +882,12 @@
             </span>
             <h2 class="section-title">How Home Sample Collection Works</h2>
             <p class="section-subtitle">No long clinic queues or travel hassles. Get tested in the comfort of your own living room.</p>
+          </div>
+
+          <div class="how-video-wrap reveal-item" style="--d:0ms;">
+            <video autoplay muted loop playsinline preload="metadata" poster="/assets/images/care-fullbody.jpg" aria-label="Ranchi Pathology home sample collection and automated laboratory showcase">
+              <source src="/assets/video/lab-showcase.mp4" type="video/mp4">
+            </video>
           </div>
 
           <div class="step-box-grid">
@@ -746,7 +965,7 @@
   <div id="footer"></div>
 
   <!-- Standard Scripts -->
-  <script src="/assets/js/components.js?v=20261215d"></script>
+  <script src="/assets/js/components.js?v=20261225m"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/api.js"></script>
   <script>
@@ -806,8 +1025,9 @@
       }
     }
 
-    // 5. Search Box Handler
+    // 5. Search Box Handler + Focus Ring + Typewriter Placeholder
     const searchInput = document.getElementById('home-search-input');
+    const searchWrap = document.getElementById('home-search-wrap');
     const searchBtn = document.getElementById('home-search-btn');
     function executeSearch() {
       const q = searchInput.value.trim();
@@ -822,7 +1042,89 @@
       searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') executeSearch();
       });
+      if (searchWrap) {
+        searchInput.addEventListener('focus', () => searchWrap.classList.add('is-focused'));
+        searchInput.addEventListener('blur', () => searchWrap.classList.remove('is-focused'));
+      }
+      // Typewriter placeholder cycle
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reducedMotion) {
+        const phrases = [
+          'Search Complete Blood Count (CBC)...',
+          'Search Thyroid Profile (T3, T4, TSH)...',
+          'Search HbA1c & Fasting Sugar...',
+          'Search Lipid Profile or Full Body...'
+        ];
+        let pIdx = 0, cIdx = 0, deleting = false;
+        setInterval(() => {
+          if (document.activeElement === searchInput || searchInput.value) return;
+          const target = phrases[pIdx];
+          if (!deleting) {
+            cIdx++;
+            searchInput.setAttribute('placeholder', target.slice(0, cIdx));
+            if (cIdx >= target.length) {
+              deleting = true;
+            }
+          } else {
+            cIdx -= 2;
+            if (cIdx <= 7) {
+              deleting = false;
+              pIdx = (pIdx + 1) % phrases.length;
+              cIdx = 7;
+            }
+            searchInput.setAttribute('placeholder', target.slice(0, Math.max(0, cIdx)));
+          }
+        }, 85);
+      }
     }
+
+    // 5b. Hero Rotating Accent Word + Who Accordion Rail
+    (function initHeroAndWho() {
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const wordEl = document.getElementById('hero-word-rotator');
+      if (wordEl && !reduced) {
+        const words = ['Our Priority.', 'Precision Care.', 'Pure Clarity.'];
+        let wIdx = 0;
+        setInterval(() => {
+          wordEl.classList.add('is-swapping');
+          setTimeout(() => {
+            wIdx = (wIdx + 1) % words.length;
+            wordEl.textContent = words[wIdx];
+            wordEl.classList.remove('is-swapping');
+          }, 260);
+        }, 2800);
+      }
+
+      const rail = document.getElementById('who-rail');
+      if (rail) {
+        const cards = Array.from(rail.querySelectorAll('.who-card'));
+        const syncVideos = (activeCard) => {
+          cards.forEach(c => {
+            const vid = c.querySelector('.who-card-media video');
+            if (!vid) return;
+            if (c === activeCard && !reduced) {
+              vid.play().catch(() => {});
+            } else {
+              vid.pause();
+            }
+          });
+        };
+        const activate = (card) => {
+          if (window.innerWidth >= 1200) {
+            cards.forEach(c => c.classList.toggle('is-open', c === card));
+          }
+          syncVideos(card);
+        };
+        cards.forEach(card => {
+          card.addEventListener('mouseenter', () => activate(card));
+          card.addEventListener('focus', () => activate(card));
+          card.addEventListener('mouseleave', () => {
+            const vid = card.querySelector('.who-card-media video');
+            if (vid) vid.pause();
+          });
+        });
+      }
+    })();
 
     // 6. Fallback Categories Data
     const fallbackCategories = [
@@ -836,7 +1138,32 @@
       { id: 8, name: 'Other Tests', slug: 'other-tests', icon: 'flask', test_count: 6 }
     ];
 
-    // 7. Render Categories
+    // 7. Render Categories with Realistic Hover-Activated Motion Visuals
+    const CATEGORY_MEDIA_MAP = {
+      'blood-tests': '/assets/images/cat-blood.jpg',
+      'diabetes-tests': '/assets/images/cat-diabetes.jpg',
+      'thyroid-tests': '/assets/images/cat-thyroid.jpg',
+      'liver-profile': '/assets/images/cat-liver.jpg',
+      'kidney-profile': '/assets/images/cat-kidney.jpg',
+      'heart-health': '/assets/images/hero-dna.jpg',
+      'full-body-checkup': '/assets/images/cat-fullbody.jpg',
+      'other-tests': '/assets/images/cat-other.jpg',
+    };
+
+    function getCategoryMediaSrc(cat) {
+      const slug = String(cat.slug || '').toLowerCase();
+      if (CATEGORY_MEDIA_MAP[slug]) return CATEGORY_MEDIA_MAP[slug];
+      const name = String(cat.name || '').toLowerCase();
+      if (name.includes('blood')) return '/assets/images/cat-blood.jpg';
+      if (name.includes('diabet') || name.includes('sugar')) return '/assets/images/cat-diabetes.jpg';
+      if (name.includes('thyroid')) return '/assets/images/cat-thyroid.jpg';
+      if (name.includes('liver')) return '/assets/images/cat-liver.jpg';
+      if (name.includes('kidney') || name.includes('renal')) return '/assets/images/cat-kidney.jpg';
+      if (name.includes('heart') || name.includes('cardiac') || name.includes('lipid')) return '/assets/images/hero-dna.jpg';
+      if (name.includes('full')) return '/assets/images/cat-fullbody.jpg';
+      return '/assets/images/cat-other.jpg';
+    }
+
     async function loadCategories() {
       const container = document.getElementById('categories-grid');
       let categories = [];
@@ -848,16 +1175,28 @@
       }
       if (!categories || categories.length === 0) categories = fallbackCategories;
 
-      container.innerHTML = categories.map(cat => {
-        const iconKey = cat.icon || 'flask';
+      container.innerHTML = categories.map((cat, idx) => {
+        const imgSrc = getCategoryMediaSrc(cat);
         return `
-          <a href="/tests.html?category=${cat.id}" class="glass-card category-card">
-            <div class="category-icon">${Components.icon(iconKey)}</div>
-            <div class="category-name">${UI.escapeHtml(cat.name)}</div>
-            <div class="category-count">${cat.test_count ? cat.test_count + ' tests available' : 'Essential screening'}</div>
+          <a href="/tests.html?category=${cat.id}" class="glass-card category-card cond-card card-spotlight reveal-item" style="--d:${Math.min(idx * 55, 385)}ms;">
+            <div class="card-rings" aria-hidden="true"></div>
+            <div class="cond-top">
+              <div class="cond-text">
+                <div class="category-name">${UI.escapeHtml(cat.name)}</div>
+                <div class="category-count">${cat.test_count ? cat.test_count + ' tests' : 'Essential panel'}</div>
+              </div>
+              <div class="category-media">
+                <img src="${imgSrc}" alt="${UI.escapeHtml(cat.name)}" loading="lazy">
+                <div class="category-media-sheen" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="cond-bottom">
+              <span class="cond-arrow-circle" aria-hidden="true">→</span>
+            </div>
           </a>
         `;
       }).join('');
+      if (Components.initMotionSystem) Components.initMotionSystem(container);
     }
 
     // 8. Fallback Packages Data
@@ -908,7 +1247,7 @@
 
       // Show top 3 packages on homepage
       const featured = packages.slice(0, 3);
-      container.innerHTML = featured.map(pkg => {
+      container.innerHTML = featured.map((pkg, idx) => {
         const tests = pkg.tests || [];
         const testsHtml = tests.slice(0, 4).map(t => `
           <div class="package-test-item">
@@ -920,7 +1259,8 @@
         const extraCount = tests.length > 4 ? `<div class="package-test-item" style="color:var(--blue);font-weight:600;">+ ${tests.length - 4} more tests included</div>` : '';
 
         return `
-          <div class="glass-card package-card">
+          <div class="glass-card package-card card-spotlight reveal-item" style="--d:${idx * 70}ms;">
+            <div class="card-rings" aria-hidden="true"></div>
             <div>
               <div class="package-header">
                 <span class="badge badge-green" style="margin-bottom:var(--space-2);">${pkg.discount_percent || 20}% OFF</span>
@@ -962,6 +1302,7 @@
         });
       });
       renderIcons();
+      if (Components.initMotionSystem) Components.initMotionSystem(container);
     }
 
     // 10. Fallback Branches Data
@@ -1013,7 +1354,7 @@
       }
       if (!branches || branches.length === 0) branches = fallbackBranches;
 
-      container.innerHTML = branches.map(b => {
+      container.innerHTML = branches.map((b, idx) => {
         const rawPhone = (b.phone && !/not yet configured/i.test(b.phone)) ? b.phone : '';
         const phoneDigits = rawPhone.replace(/\D/g, '');
         const formattedPhone = rawPhone ? UI.formatPhone(rawPhone) : 'Phone not yet configured';
@@ -1024,7 +1365,8 @@
           : `${b.name} Center, Jharkhand`;
 
         return `
-          <div class="glass-card branch-card">
+          <div class="glass-card branch-card card-spotlight reveal-item" style="--d:${idx * 70}ms;">
+            <div class="card-rings" aria-hidden="true"></div>
             <div>
               <div class="branch-card-header">
                 <div>
@@ -1064,6 +1406,7 @@
           </div>
         `;
       }).join('');
+      if (Components.initMotionSystem) Components.initMotionSystem(container);
     }
 
     // 12. Run on page load

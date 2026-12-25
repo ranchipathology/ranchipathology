@@ -10,7 +10,7 @@
   <meta property="og:description" content="Search affordable diagnostic tests, check fasting instructions, and book home collection with instant confirmation.">
   <meta property="og:type" content="website">
 
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261215f">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261225m">
   <style>
     .page-content {
       padding-top: 88px;
@@ -555,7 +555,7 @@
   <div id="footer"></div>
 
   <!-- Scripts -->
-  <script src="/assets/js/components.js?v=20261215d"></script>
+  <script src="/assets/js/components.js?v=20261225m"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/api.js"></script>
 
@@ -766,7 +766,7 @@
       grid.style.display = 'grid';
       emptyState.style.display = 'none';
 
-      grid.innerHTML = filtered.map(test => {
+      grid.innerHTML = filtered.map((test, i) => {
         const inCart = isInCart('test', test.id);
         const currentPrice = Components.getLabPrice(test, 'test');
         const hasDiscount = Number(test.price) > currentPrice;
@@ -783,7 +783,8 @@
         const reportTime = test.report_time || (test.report_time_hours ? `${test.report_time_hours} hours` : '24 hours');
 
         return `
-          <article class="glass-card test-card clickable-card fade-in" data-id="${test.id}">
+          <article class="glass-card test-card clickable-card card-spotlight reveal-item" style="--d:${Math.min(i * 45, 360)}ms;" data-id="${test.id}">
+            <div class="card-rings" aria-hidden="true"></div>
             <div class="test-card-top">
               <div class="test-badge-row">
                 <span class="badge badge-gray test-code">${UI.escapeHtml(test.test_code || 'LAB')}</span>
@@ -863,6 +864,7 @@
           });
         });
       });
+      if (Components.initMotionSystem) Components.initMotionSystem(grid);
     }
 
     // Search and Sort Event Listeners

@@ -10,7 +10,7 @@
   <meta property="og:description" content="Preventive wellness health packages with up to 40% discount. Comprehensive parameters with doorstep sample collection.">
   <meta property="og:type" content="website">
 
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261215f">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261225m">
   <style>
     .page-content {
       padding-top: 88px;
@@ -469,7 +469,7 @@
   <div id="footer"></div>
 
   <!-- Scripts -->
-  <script src="/assets/js/components.js?v=20261215d"></script>
+  <script src="/assets/js/components.js?v=20261225m"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/api.js"></script>
 
@@ -617,7 +617,8 @@
         const isHighlight = idx === 0 || pkg.slug === 'full-body-checkup';
 
         return `
-          <article class="glass-card package-card clickable-card fade-in ${isHighlight ? 'highlight' : ''}" data-pkg-id="${pkg.id}">
+          <article class="glass-card package-card clickable-card card-spotlight reveal-item ${isHighlight ? 'highlight' : ''}" style="--d:${Math.min(idx * 60, 360)}ms;" data-pkg-id="${pkg.id}">
+            <div class="card-rings" aria-hidden="true"></div>
             ${isHighlight ? `<div class="popular-tag">Most Popular</div>` : ''}
 
             <div class="pkg-top">
@@ -689,6 +690,7 @@
           if (pkgObj) bookPackage(pkgObj);
         });
       });
+      if (Components.initMotionSystem) Components.initMotionSystem(grid);
 
       // Attach Package Card Details Modal listener
       grid.querySelectorAll('.package-card').forEach(card => {

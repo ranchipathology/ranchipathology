@@ -86,7 +86,32 @@ const Components = (() => {
   }
 
   /* ─── Customer Navbar + Mobile App Bottom Bar ─── */
+  function ensureBackgroundVideo() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (document.querySelector('body > .site-bg-video')) return;
+    const video = document.createElement('video');
+    video.className = 'site-bg-video';
+    video.autoplay = true;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.setAttribute('aria-hidden', 'true');
+    const src = document.createElement('source');
+    src.src = '/assets/video/bg-loop.mp4';
+    src.type = 'video/mp4';
+    video.appendChild(src);
+
+    const scrim = document.createElement('div');
+    scrim.className = 'site-bg-scrim';
+    scrim.setAttribute('aria-hidden', 'true');
+
+    document.body.prepend(scrim);
+    document.body.prepend(video);
+  }
+
   function customerNavbar(activePage = '') {
+    ensureBackgroundVideo();
     const cartCount = getCartCount();
     return `
     <nav class="navbar" role="navigation" aria-label="Main Navigation">
@@ -161,6 +186,22 @@ const Components = (() => {
     return `
     <footer class="footer">
       <div class="container">
+        <div class="footer-infinity-bar">
+          <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <svg class="footer-infinity-svg" viewBox="0 0 220 76" fill="none" aria-hidden="true">
+              <path d="M58 38c0-17-14-26-28-26S4 22 4 38s12 26 26 26c19 0 34-26 55-26s36 26 55 26c14 0 26-10 26-26s-12-26-26-26c-19 0-34 26-55 26s-36-26-55-26" stroke="rgba(255,255,255,0.18)" stroke-width="5" stroke-linecap="round"/>
+              <path class="footer-infinity-trace" pathLength="1000" d="M58 38c0-17-14-26-28-26S4 22 4 38s12 26 26 26c19 0 34-26 55-26s36 26 55 26c14 0 26-10 26-26s-12-26-26-26c-19 0-34 26-55 26s-36-26-55-26" stroke="#76e2ff" stroke-width="5" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <div style="font-size:13px;font-weight:700;color:#fff;">Continuous Diagnostic Care · Tests &bull; Reports</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.72);">Seamless doorstep collection and verified digital reports across Jharkhand</div>
+            </div>
+          </div>
+          <button type="button" class="footer-top-btn" id="rp-back-to-top" aria-label="Back to top">
+            <span>Back to top</span>
+            <span>↑</span>
+          </button>
+        </div>
         <div class="footer-grid">
           <div>
             <div class="footer-brand">${logoSVG(76)}</div>
@@ -634,6 +675,105 @@ const Components = (() => {
     }
   }
 
+  /* ─── Shared Clinical Luminance Motion System ─── */
+  let _motionGlobalsBound = false;
+  let _revealObserver = null;
+
+  function initMotionSystem(scope) {
+    const root = scope || document;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!_motionGlobalsBound) {
+      _motionGlobalsBound = true;
+
+      // Scroll-aware navbar glass state + top scroll progress bar
+      let progressBar = document.querySelector('.rp-scroll-progress');
+      if (!progressBar && document.body) {
+        progressBar = document.createElement('div');
+        progressBar.className = 'rp-scroll-progress';
+        progressBar.setAttribute('aria-hidden', 'true');
+        document.body.prepend(progressBar);
+      }
+      const onScroll = () => {
+        const nav = document.querySelector('.navbar');
+        if (nav) nav.classList.toggle('is-scrolled', window.scrollY > 36);
+        const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(1, Math.max(0, window.scrollY / docH));
+        document.documentElement.style.setProperty('--scroll-p', pct.toFixed(4));
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // Mobile bottom dock keyboard auto-hide
+      document.addEventListener('focusin', (e) => {
+        if (window.innerWidth > 768) return;
+        if (e.target && e.target.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select')) {
+          const dock = document.querySelector('.mobile-bottom-nav');
+          if (dock) dock.classList.add('kb-hidden');
+        }
+      });
+      document.addEventListener('focusout', () => {
+        setTimeout(() => {
+          const active = document.activeElement;
+          const stillInput = active && active.matches('input:not([type="checkbox"]):not([type="radio"]), textarea, select');
+          if (!stillInput) {
+            const dock = document.querySelector('.mobile-bottom-nav');
+            if (dock) dock.classList.remove('kb-hidden');
+          }
+        }, 80);
+      });
+
+      // Back to top button
+      document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest('#rp-back-to-top');
+        if (!btn) return;
+        window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+      });
+
+      // IntersectionObserver for scroll reveals
+      if (!reduced && 'IntersectionObserver' in window) {
+        _revealObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              _revealObserver.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+      }
+    }
+
+    // Bind reveal items
+    root.querySelectorAll('.reveal-item:not(.is-revealed)').forEach((el) => {
+      if (reduced || !_revealObserver) {
+        el.classList.add('is-revealed');
+      } else {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.94) {
+          el.classList.add('is-revealed');
+        } else {
+          _revealObserver.observe(el);
+        }
+      }
+    });
+
+    // Bind cursor spotlight on hover-capable devices
+    if (!reduced && window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+      root.querySelectorAll('.card-spotlight:not([data-spot-bound]), .who-card:not([data-spot-bound])').forEach((card) => {
+        card.setAttribute('data-spot-bound', '1');
+        card.addEventListener('pointermove', (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`);
+          card.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+        });
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => initMotionSystem(document), 40);
+  });
+
   return {
     logoSVG,
     icon,
@@ -649,6 +789,7 @@ const Components = (() => {
     renderLabSelector,
     openItemDetailsModal,
     generateInvoicePDF,
+    initMotionSystem,
   };
 })();
 window.Components = Components;
