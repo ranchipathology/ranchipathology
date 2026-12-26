@@ -1151,6 +1151,7 @@
     };
 
     function getCategoryMediaSrc(cat) {
+      if (cat && cat.image_url && String(cat.image_url).trim()) return String(cat.image_url).trim();
       const slug = String(cat.slug || '').toLowerCase();
       if (CATEGORY_MEDIA_MAP[slug]) return CATEGORY_MEDIA_MAP[slug];
       const name = String(cat.name || '').toLowerCase();
@@ -1174,8 +1175,15 @@
         categories = fallbackCategories;
       }
       if (!categories || categories.length === 0) categories = fallbackCategories;
+      // Show only categories marked show_on_home (defaults to shown when column is null/undefined)
+      const homeCategories = categories.filter(c => c.show_on_home !== 0 && c.show_on_home !== false);
 
-      container.innerHTML = categories.map((cat, idx) => {
+      if (homeCategories.length === 0) {
+        container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:1.5rem;">No categories selected for Home screen yet.</div>';
+        return;
+      }
+
+      container.innerHTML = homeCategories.map((cat, idx) => {
         const imgSrc = getCategoryMediaSrc(cat);
         const isFullBodyEmpty = (String(cat.slug || '').toLowerCase() === 'full-body-checkup') && !cat.test_count;
         const href = isFullBodyEmpty ? '/packages.html' : `/tests.html?category=${cat.id}`;

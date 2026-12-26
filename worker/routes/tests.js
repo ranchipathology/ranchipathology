@@ -432,16 +432,25 @@ async function createCategory(request, env, origin) {
   ).bind(name, slug).first();
   if (duplicate) return errorResponse('Category name or slug already exists', 409, origin);
 
+  const showOnHome = body.show_on_home === undefined ? 1 : (body.show_on_home ? 1 : 0);
+  const imageUrl = typeof body.image_url === 'string' && body.image_url.trim() ? body.image_url.trim() : null;
+
+  if (imageUrl && imageUrl.length > 350000) {
+    return errorResponse('Category image is too large (please upload a smaller image)', 400, origin);
+  }
+
   const result = await env.DB.prepare(
-    `INSERT INTO test_categories (name, slug, description, icon, sort_order, is_active)
-     VALUES (?, ?, ?, ?, ?, ?)`
+    `INSERT INTO test_categories (name, slug, description, icon, sort_order, is_active, show_on_home, image_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).bind(
     name,
     slug,
     sanitizeString(body.description || ''),
     sanitizeString(body.icon || 'flask'),
     Number(body.sort_order || 0),
-    body.is_active === undefined ? 1 : (body.is_active ? 1 : 0)
+    body.is_active === undefined ? 1 : (body.is_active ? 1 : 0),
+    showOnHome,
+    imageUrl
   ).run();
 
   const catId = result.meta.last_row_id;
@@ -465,9 +474,18 @@ async function updateCategory(id, request, env, origin) {
     ? sanitizeString(body.slug).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     : existing.slug;
 
+  const showOnHome = body.show_on_home !== undefined ? (body.show_on_home ? 1 : 0) : (existing.show_on_home === 0 ? 0 : 1);
+  const imageUrl = body.image_url !== undefined
+    ? (typeof body.image_url === 'string' && body.image_url.trim() ? body.image_url.trim() : null)
+    : existing.image_url;
+
+  if (imageUrl && imageUrl.length > 350000) {
+    return errorResponse('Category image is too large (please upload a smaller image)', 400, origin);
+  }
+
   await env.DB.prepare(
     `UPDATE test_categories SET
-      name = ?, slug = ?, description = ?, icon = ?, sort_order = ?, is_active = ?, updated_at = datetime('now')
+      name = ?, slug = ?, description = ?, icon = ?, sort_order = ?, is_active = ?, show_on_home = ?, image_url = ?, updated_at = datetime('now')
      WHERE id = ?`
   ).bind(
     name,
@@ -476,6 +494,8 @@ async function updateCategory(id, request, env, origin) {
     body.icon !== undefined ? sanitizeString(body.icon) : existing.icon,
     body.sort_order !== undefined ? Number(body.sort_order) : existing.sort_order,
     body.is_active !== undefined ? (body.is_active ? 1 : 0) : existing.is_active,
+    showOnHome,
+    imageUrl,
     catId
   ).run();
 
