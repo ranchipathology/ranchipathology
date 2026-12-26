@@ -770,8 +770,112 @@ const Components = (() => {
     }
   }
 
+  /* ─── PWA Service Worker & Mobile Install App Banner ─── */
+  function initPWA() {
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) return;
+    if (localStorage.getItem('rp_pwa_dismissed') === '1') return;
+
+    let deferredPrompt = null;
+    function showInstallBanner(isIOS = false) {
+      if (document.getElementById('rp-install-banner')) return;
+      const bar = document.createElement('div');
+      bar.id = 'rp-install-banner';
+      bar.style.cssText = [
+        'position:fixed',
+        'top:calc(12px + env(safe-area-inset-top, 0px))',
+        'left:12px',
+        'right:12px',
+        'max-width:440px',
+        'margin:0 auto',
+        'z-index:1300',
+        'display:flex',
+        'align-items:center',
+        'gap:10px',
+        'padding:10px 12px',
+        'border-radius:16px',
+        'background:rgba(255,255,255,0.98)',
+        'backdrop-filter:blur(16px)',
+        '-webkit-backdrop-filter:blur(16px)',
+        'border:1px solid rgba(20,99,197,0.2)',
+        'box-shadow:0 12px 36px rgba(0,62,151,0.22)',
+        'transition:opacity 0.28s cubic-bezier(0.23,1,0.32,1), transform 0.28s cubic-bezier(0.23,1,0.32,1)',
+      ].join(';');
+
+      bar.innerHTML = `
+        <img src="/assets/images/icon-192.png" alt="Ranchi Pathology" style="width:40px;height:40px;border-radius:10px;border:1px solid rgba(20,99,197,0.12);flex-shrink:0;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-size:13px;font-weight:800;color:#003e97;line-height:1.2;">Install Ranchi Pathology App</div>
+          <div id="rp-install-sub" style="font-size:11px;color:#434653;line-height:1.3;margin-top:2px;">
+            ${isIOS ? 'Tap Share <strong>↑</strong> then <strong>Add to Home Screen</strong>' : 'Fast booking, live tracking &amp; instant reports'}
+          </div>
+        </div>
+        ${isIOS ? '' : '<button type="button" id="rp-install-btn" style="padding:8px 14px;border:none;border-radius:999px;background:linear-gradient(135deg,#1455c0,#003e97);color:#fff;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">Install</button>'}
+        <button type="button" id="rp-install-close" aria-label="Dismiss" style="width:28px;height:28px;border:none;border-radius:50%;background:#eff4ff;color:#434653;font-size:16px;font-weight:700;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">&times;</button>
+      `;
+      document.body.appendChild(bar);
+
+      let autoHideTimer = null;
+      const dismissBar = () => {
+        clearTimeout(autoHideTimer);
+        bar.style.opacity = '0';
+        bar.style.transform = 'translateY(-16px)';
+        setTimeout(() => bar.remove(), 300);
+      };
+      autoHideTimer = setTimeout(dismissBar, 5000);
+
+      const closeBtn = bar.querySelector('#rp-install-close');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          localStorage.setItem('rp_pwa_dismissed', '1');
+          dismissBar();
+        });
+      }
+      const installBtn = bar.querySelector('#rp-install-btn');
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          clearTimeout(autoHideTimer);
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            try { await deferredPrompt.userChoice; } catch (_) {}
+            deferredPrompt = null;
+            dismissBar();
+          } else {
+            const sub = bar.querySelector('#rp-install-sub');
+            if (sub) sub.innerHTML = 'Tap browser menu <strong>⋮</strong> → <strong>Install app</strong>';
+            autoHideTimer = setTimeout(dismissBar, 5000);
+          }
+        });
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstallBanner(false);
+    });
+
+    window.addEventListener('appinstalled', () => {
+      const bar = document.getElementById('rp-install-banner');
+      if (bar) bar.remove();
+    });
+
+    // Show top popup on mobile when user opens the site
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    const isMobile = isIOS || /Android|Mobile/i.test(ua) || window.innerWidth <= 768;
+    if (isMobile) {
+      setTimeout(() => showInstallBanner(isIOS), 900);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => initMotionSystem(document), 40);
+    initPWA();
   });
 
   return {
