@@ -307,12 +307,40 @@
               </div>
               ${c.description ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${UI.escapeHtml(c.description)}</div>` : ''}
             </div>
-            <button type="button" class="btn btn-secondary btn-sm edit-cat-btn" data-id="${c.id}">Edit</button>
+            <div style="display:flex;gap:6px;flex-shrink:0">
+              <button type="button" class="btn btn-secondary btn-sm edit-cat-btn" data-id="${c.id}">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm delete-cat-btn" data-id="${c.id}" title="Delete category">Delete</button>
+            </div>
           </div>
         `).join('');
         body.querySelectorAll('.edit-cat-btn').forEach(btn => {
           btn.addEventListener('click', () => openCategoryModal(btn.dataset.id));
         });
+        body.querySelectorAll('.delete-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => deleteCategoryConfirm(btn.dataset.id, btn));
+        });
+      }
+
+      function deleteCategoryConfirm(id, btn) {
+        const cat = categories.find(x => String(x.id) === String(id));
+        if (!cat) return;
+        const count = Number(cat.test_count || 0);
+        const warningMsg = count > 0
+          ? `Warning: "${cat.name}" currently has ${count} test(s) linked to it. Permanently delete this category? This cannot be undone.`
+          : `Warning: Permanently delete category "${cat.name}"? This cannot be undone.`;
+        UI.confirm(warningMsg, async () => {
+          UI.setButtonLoading(btn, true);
+          try {
+            await API.del(`/admin/categories/${id}`);
+            UI.toast('Category deleted permanently', 'success');
+            await loadMetadata();
+            await loadTests();
+          } catch (err) {
+            UI.toast(err.message || 'Failed to delete category', 'error');
+          } finally {
+            UI.setButtonLoading(btn, false);
+          }
+        }, 'Delete Category');
       }
 
       function setCategoryImagePreview(url) {

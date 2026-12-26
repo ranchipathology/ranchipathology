@@ -36,6 +36,9 @@ export async function handleTestRoutes(request, env, path, method, origin) {
   if (adminCatMatch && method === 'PUT') {
     return updateCategory(adminCatMatch[1], request, env, origin);
   }
+  if (adminCatMatch && method === 'DELETE') {
+    return deleteCategory(adminCatMatch[1], request, env, origin);
+  }
 
   return null;
 }
@@ -501,4 +504,54 @@ async function updateCategory(id, request, env, origin) {
 
   const updated = await env.DB.prepare('SELECT * FROM test_categories WHERE id = ?').bind(catId).first();
   return jsonResponse({ category: updated }, 200, origin);
+}
+
+async function deleteCategory(id, request, env, origin) {
+  await ensureLabSchema(env.DB);
+  const { admin, error } = await authMiddleware(request, env);
+  if (error || !admin) return errorResponse(error || 'Unauthorized', 401, origin);
+
+  const catId = Number(id);
+  const existing = await env.DB.prepare('SELECT * FROM test_categories WHERE id = ?').bind(catId).first();
+  if (!existing) return errorResponse('Category not found', 404, origin);
+
+  // If any test uses this as primary category_id, try promoting another linked category first
+  const { results: primaryTests } = await env.DB.prepare(
+    'SELECT id FROM tests WHERE category_id = ?'
+  ).bind(catId).all();
+
+  if (primaryTests && primaryTests.length > 0) {
+    for (const t of primaryTests) {
+      const alt = await env.DB.prepare(
+        'SELECT category_id FROM test_category_links WHERE test_id = ? AND category_id != ? LIMIT 1'
+      ).bind(t.id, catId).first();
+      if (alt) {
+        await env.DB.prepare('UPDATE tests SET category_id = ? WHERE id = ?').bind(alt.category_id, t.id).run();
+      } else {
+        // Check if another category exists to avoid NOT NULL violation if schema enforces it
+        try {
+          await env.DB.prepare('UPDATE tests SET category_id = NULL WHERE id = ?').bind(t.id).run();
+        } catch {
+          return errorResponse(
+            `Cannot delete "${existing.name}" because ${primaryTests.length} test(s) use it as their only category. Assign another category to those tests first.`,
+            409,
+            origin
+          );
+        }
+      }
+    }
+  }
+
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM test_category_links WHERE category_id = ?').bind(catId),
+    env.DB.prepare('DELETE FROM test_categories WHERE id = ?').bind(catId),
+  ]);
+
+  const ip = request.headers.get('CF-Connecting-IP') || null;
+  await env.DB.prepare(
+    `INSERT INTO audit_logs (admin_id, action, entity_type, entity_id, old_value, ip_address)
+     VALUES (?, 'delete_category', 'category', ?, ?, ?)`
+  ).bind(admin.id, catId, JSON.stringify({ name: existing.name, slug: existing.slug }), ip).run();
+
+  return jsonResponse({ message: 'Category deleted permanently', id: catId }, 200, origin);
 }
