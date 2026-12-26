@@ -494,6 +494,7 @@ export async function ensureLabSchema(db) {
     'ALTER TABLE tests ADD COLUMN lalpath_price REAL DEFAULT NULL',
     'ALTER TABLE packages ADD COLUMN thyrocare_price REAL DEFAULT NULL',
     'ALTER TABLE packages ADD COLUMN lalpath_price REAL DEFAULT NULL',
+    'ALTER TABLE packages ADD COLUMN image_url TEXT DEFAULT NULL',
     "ALTER TABLE bookings ADD COLUMN selected_lab TEXT DEFAULT 'ranchi_pathology'",
     'ALTER TABLE test_categories ADD COLUMN show_on_home INTEGER DEFAULT 1',
     'ALTER TABLE test_categories ADD COLUMN image_url TEXT DEFAULT NULL',

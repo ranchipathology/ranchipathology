@@ -69,6 +69,20 @@
             </div>
           </div>
           <div class="form-group">
+            <label class="form-label" for="p-image-file">Package Background Image <span style="font-weight:400;color:var(--muted);font-size:12px">(Optional — shown behind card with soft frosted overlay)</span></label>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+              <div style="width:112px;height:68px;border-radius:12px;border:1px solid rgba(20,99,197,0.18);background:#eff4ff;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                <img id="p-image-preview" alt="Package background preview" style="width:100%;height:100%;object-fit:cover;display:none">
+                <span id="p-image-placeholder" style="font-size:11px;color:var(--muted);text-align:center;padding:4px">No image</span>
+              </div>
+              <div style="flex:1;min-width:180px">
+                <input type="file" id="p-image-file" class="form-input" accept="image/*" style="padding:8px">
+                <button type="button" class="btn btn-secondary btn-sm" id="p-image-remove-btn" style="margin-top:6px;display:none">Remove Image</button>
+              </div>
+            </div>
+            <input type="hidden" id="p-image-url">
+          </div>
+          <div class="form-group">
             <label class="form-label">Included Tests (<span id="p-selected-count">0</span> selected)</label>
             <input type="text" id="p-test-filter" class="form-input" placeholder="Filter tests..." style="min-height:38px;margin-bottom:8px;font-size:var(--fs-sm)">
             <div class="multi-select-box" id="p-tests-box"></div>
@@ -177,8 +191,11 @@
           const discountPct = p.original_price > 0
             ? Math.round(((p.original_price - p.offer_price) / p.original_price) * 100)
             : (p.discount_percent || 0);
+          const bgStyle = p.image_url
+            ? `background-image:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.28)), url('${UI.escapeHtml(p.image_url)}');background-size:cover;background-position:center;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:0 1px 12px rgba(255,255,255,0.95),0 0 4px rgba(255,255,255,0.95);`
+            : '';
           return `
-            <div class="glass-card-static" style="display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-4)">
+            <div class="glass-card-static" style="display:flex;flex-direction:column;justify-content:space-between;gap:var(--space-4);${bgStyle}">
               <div>
                 <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
                   <h3 style="font-size:var(--fs-lg);font-weight:700;color:var(--navy)">${UI.escapeHtml(p.name)}</h3>
@@ -224,6 +241,52 @@
         });
       }
 
+      function setPkgImagePreview(url) {
+        const hidden = document.getElementById('p-image-url');
+        const img = document.getElementById('p-image-preview');
+        const ph = document.getElementById('p-image-placeholder');
+        const rm = document.getElementById('p-image-remove-btn');
+        hidden.value = url || '';
+        if (url) {
+          img.src = url;
+          img.style.display = 'block';
+          ph.style.display = 'none';
+          rm.style.display = 'inline-flex';
+        } else {
+          img.removeAttribute('src');
+          img.style.display = 'none';
+          ph.style.display = 'block';
+          rm.style.display = 'none';
+        }
+      }
+
+      function compressPkgImage(file, maxW = 640, maxH = 400) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Could not read image file'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Invalid image file'));
+            img.onload = () => {
+              const scale = Math.min(1, maxW / img.width, maxH / img.height);
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              let dataUrl = canvas.toDataURL('image/webp', 0.82);
+              if (!dataUrl.startsWith('data:image/webp')) {
+                dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+              }
+              resolve(dataUrl);
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
       async function openPkgModal(id = null) {
         document.getElementById('pkg-form').reset();
         document.getElementById('p-id').value = id || '';
@@ -249,6 +312,7 @@
           document.getElementById('p-lalpath-price').value = pkg.lalpath_price ?? '';
           document.getElementById('p-home').checked = pkg.home_collection_available !== 0;
           document.getElementById('p-active').checked = pkg.is_active !== 0;
+          setPkgImagePreview(pkg.image_url || '');
 
           const testIds = pkg.test_ids || (Array.isArray(pkg.tests) ? pkg.tests.map(t => t.id || t.test_id || t) : []);
           testIds.forEach(tid => selectedTestIds.add(String(tid)));
@@ -260,6 +324,7 @@
         } else {
           document.getElementById('p-home').checked = true;
           document.getElementById('p-active').checked = true;
+          setPkgImagePreview('');
           document.querySelectorAll('input[name="p-branch"]').forEach(cb => { cb.checked = true; });
         }
 
@@ -315,6 +380,22 @@
         document.getElementById('pkg-search').addEventListener('input', UI.debounce(renderPackages, 200));
         document.getElementById('p-test-filter').addEventListener('input', (e) => renderTestsMultiSelect(e.target.value));
         document.getElementById('add-pkg-btn').addEventListener('click', () => openPkgModal(null));
+        document.getElementById('p-image-file').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          try {
+            const dataUrl = await compressPkgImage(file, 640, 400);
+            setPkgImagePreview(dataUrl);
+            UI.toast('Image ready — click Save Package to apply', 'info');
+          } catch (err) {
+            UI.toast(err.message || 'Invalid image file', 'error');
+            e.target.value = '';
+          }
+        });
+        document.getElementById('p-image-remove-btn').addEventListener('click', () => {
+          document.getElementById('p-image-file').value = '';
+          setPkgImagePreview('');
+        });
 
         document.getElementById('pkg-form').addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -325,10 +406,12 @@
 
           const thyroVal = document.getElementById('p-thyrocare-price').value;
           const lalVal = document.getElementById('p-lalpath-price').value;
+          const imgVal = document.getElementById('p-image-url').value.trim();
 
           const payload = {
             name: document.getElementById('p-name').value.trim(),
             description: document.getElementById('p-desc').value.trim(),
+            image_url: imgVal || null,
             original_price: orig,
             offer_price: offer,
             thyrocare_price: thyroVal !== '' ? Number(thyroVal) : null,
