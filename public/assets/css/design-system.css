@@ -2025,6 +2025,9 @@ body {
     height: 420px;
     scroll-snap-align: start;
   }
+  .who-card::after {
+    display: none;
+  }
   .who-wn,
   .who-ws { display: none !important; }
   .who-open-head { position: static; opacity: 1 !important; }
@@ -2037,9 +2040,13 @@ body {
     bottom: 128px;
     width: 100%;
     height: 205px;
+    z-index: 2;
   }
   .who-wl {
     height: auto;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(255, 255, 255, 0.96);
   }
   .who-wg {
     display: flex !important;
