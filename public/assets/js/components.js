@@ -254,7 +254,7 @@ const Components = (() => {
   const LAB_OPTIONS = [
     { key: 'ranchi_pathology', label: 'Ranchi Pathology', logo: '/assets/images/logo.png?v=20261215e' },
     { key: 'thyrocare', label: 'Thyrocare', logo: '/assets/images/thyrocare-logo.png?v=20261215e' },
-    { key: 'lal_pathlabs', label: 'Dr Lal PathLabs', logo: '/assets/images/lal-pathlabs-logo.png?v=20261215e' },
+    { key: 'lal_pathlabs', label: 'Hy Patho Lab', logo: '/assets/images/hypatholab-logo.png?v=20261226b' },
   ];
 
   function getSelectedLab() {

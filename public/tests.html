@@ -10,7 +10,7 @@
   <meta property="og:description" content="Search affordable diagnostic tests, check fasting instructions, and book home collection with instant confirmation.">
   <meta property="og:type" content="website">
 
-  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261226a">
+  <link rel="stylesheet" href="/assets/css/design-system.css?v=20261226b">
   <style>
     .page-content {
       padding-top: 88px;
@@ -555,7 +555,7 @@
   <div id="footer"></div>
 
   <!-- Scripts -->
-  <script src="/assets/js/components.js?v=20261226a"></script>
+  <script src="/assets/js/components.js?v=20261226b"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/api.js"></script>
 
@@ -670,7 +670,10 @@
 
       const chipsHtml = state.categories.map(cat => {
         const isSel = state.selectedCategory === String(cat.id) || state.selectedCategory === cat.slug;
-        const testCount = cat.test_count ?? state.allTests.filter(t => Number(t.category_id) === Number(cat.id)).length;
+        const testCount = cat.test_count ?? state.allTests.filter(t => {
+          const ids = Array.isArray(t.category_ids) && t.category_ids.length ? t.category_ids.map(Number) : [Number(t.category_id)];
+          return ids.includes(Number(cat.id));
+        }).length;
         return `
           <button class="chip ${isSel ? 'selected' : ''}" data-category="${UI.escapeHtml(String(cat.id))}" type="button">
             <span>${UI.escapeHtml(cat.name)}</span>
@@ -692,35 +695,60 @@
           container.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
           btn.classList.add('selected');
           state.selectedCategory = btn.dataset.category;
+          syncUrlParams();
           renderTests();
         });
       });
+
+      const activeChip = container.querySelector('.chip.selected');
+      if (activeChip && activeChip.scrollIntoView) {
+        activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+    }
+
+    function syncUrlParams() {
+      const params = new URLSearchParams();
+      if (state.selectedCategory && state.selectedCategory !== 'all') {
+        params.set('category', state.selectedCategory);
+      }
+      if (state.searchTerm && state.searchTerm.trim()) {
+        params.set('search', state.searchTerm.trim());
+      }
+      const qs = params.toString();
+      const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+      window.history.replaceState({}, '', nextUrl);
     }
 
     // Filter & Sort Tests
     function getFilteredAndSortedTests() {
       let list = [...state.allTests];
 
-      // Category filter
+      // Category filter (supports multi-category tests via category_ids)
       if (state.selectedCategory !== 'all') {
         const catId = Number(state.selectedCategory);
         list = list.filter(t => {
           if (!isNaN(catId)) {
-            return Number(t.category_id) === catId;
+            const ids = Array.isArray(t.category_ids) && t.category_ids.length ? t.category_ids.map(Number) : [Number(t.category_id)];
+            return ids.includes(catId);
           }
-          return t.category_slug === state.selectedCategory;
+          const slugs = Array.isArray(t.category_slugs) && t.category_slugs.length ? t.category_slugs : [t.category_slug];
+          return slugs.includes(state.selectedCategory);
         });
       }
 
-      // Search filter
+      // Search filter (supports multi-word phrases and partial matches)
       const q = state.searchTerm.trim().toLowerCase();
       if (q) {
+        const tokens = q.split(/\s+/).filter(Boolean);
         list = list.filter(t => {
-          const name = (t.name || '').toLowerCase();
-          const code = (t.test_code || '').toLowerCase();
-          const desc = (t.description || '').toLowerCase();
-          const cat = (t.category_name || '').toLowerCase();
-          return name.includes(q) || code.includes(q) || desc.includes(q) || cat.includes(q);
+          const hay = [
+            t.name || '',
+            t.test_code || '',
+            t.description || '',
+            t.category_name || '',
+            t.sample_type || ''
+          ].join(' ').toLowerCase();
+          return hay.includes(q) || tokens.every(tok => hay.includes(tok));
         });
       }
 
@@ -875,6 +903,7 @@
     searchInput.addEventListener('input', UI.debounce((e) => {
       state.searchTerm = e.target.value;
       clearBtn.style.display = state.searchTerm.length > 0 ? 'block' : 'none';
+      syncUrlParams();
       renderTests();
     }, 250));
 
@@ -882,6 +911,7 @@
       searchInput.value = '';
       state.searchTerm = '';
       clearBtn.style.display = 'none';
+      syncUrlParams();
       searchInput.focus();
       renderTests();
     });
@@ -898,6 +928,7 @@
       searchInput.value = '';
       clearBtn.style.display = 'none';
       sortSelect.value = 'name_asc';
+      syncUrlParams();
       renderCategories();
       renderTests();
     });
@@ -918,6 +949,19 @@
     }
 
     async function init() {
+      // Read URL query params (?search=..., ?q=..., ?category=...)
+      const urlParams = new URLSearchParams(window.location.search);
+      const qParam = urlParams.get('search') || urlParams.get('q') || '';
+      const catParam = urlParams.get('category') || '';
+      if (qParam.trim()) {
+        state.searchTerm = qParam.trim();
+        searchInput.value = state.searchTerm;
+        clearBtn.style.display = 'block';
+      }
+      if (catParam.trim()) {
+        state.selectedCategory = catParam.trim();
+      }
+
       loadCart();
       updateFloatingCart();
       Components.renderLabSelector('lab-selector-slot', () => {
@@ -941,6 +985,15 @@
           state.allTests = Array.isArray(rawTests) ? rawTests : (rawTests.tests || []);
         } else {
           throw new Error('Failed to load tests');
+        }
+
+        // Resolve category slug or name to its numeric id if needed
+        if (state.selectedCategory !== 'all' && isNaN(Number(state.selectedCategory))) {
+          const matchedCat = state.categories.find(c =>
+            (c.slug && c.slug.toLowerCase() === state.selectedCategory.toLowerCase()) ||
+            (c.name && c.name.toLowerCase() === state.selectedCategory.toLowerCase())
+          );
+          if (matchedCat) state.selectedCategory = String(matchedCat.id);
         }
 
         renderCategories();

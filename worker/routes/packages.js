@@ -141,7 +141,7 @@ async function createPackage(request, env, origin) {
     return errorResponse('Invalid Thyrocare price', 400, origin);
   }
   if (lalpathPrice !== null && (isNaN(lalpathPrice) || lalpathPrice < 0)) {
-    return errorResponse('Invalid Dr Lal PathLabs price', 400, origin);
+    return errorResponse('Invalid Hy Patho Lab price', 400, origin);
   }
 
   const discountPercent = body.discount_percent !== undefined
@@ -235,7 +235,7 @@ async function updatePackage(id, request, env, origin) {
     return errorResponse('Invalid Thyrocare price', 400, origin);
   }
   if (lalpathPrice !== null && (isNaN(lalpathPrice) || lalpathPrice < 0)) {
-    return errorResponse('Invalid Dr Lal PathLabs price', 400, origin);
+    return errorResponse('Invalid Hy Patho Lab price', 400, origin);
   }
 
   const discountPercent = body.discount_percent !== undefined

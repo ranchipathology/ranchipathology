@@ -17,6 +17,7 @@
         <div class="admin-toolbar">
           <div></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary btn-sm" id="manage-categories-btn">Manage / Edit Categories</button>
             <button type="button" class="btn btn-secondary btn-sm" id="add-category-btn">New Category</button>
             <button type="button" class="btn btn-primary btn-sm" id="add-test-btn">Add Test</button>
           </div>
@@ -84,15 +85,13 @@
       <form id="test-form">
         <div class="modal-body">
           <input type="hidden" id="t-id">
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label" for="t-code">Test Code *</label>
-              <input type="text" id="t-code" class="form-input" placeholder="e.g. CBC001" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="t-category">Category *</label>
-              <select id="t-category" class="form-input" required></select>
-            </div>
+          <div class="form-group">
+            <label class="form-label" for="t-code">Test Code *</label>
+            <input type="text" id="t-code" class="form-input" placeholder="e.g. CBC001" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Categories * <span style="font-weight:400;color:var(--muted);font-size:12px">(Select one or more)</span></label>
+            <div class="checkbox-pills" id="t-categories-box"></div>
           </div>
           <div class="form-group">
             <label class="form-label" for="t-name">Test Name *</label>
@@ -122,7 +121,7 @@
               <input type="number" id="t-thyrocare-price" class="form-input" min="0" step="0.01" placeholder="Optional partner lab price">
             </div>
             <div class="form-group">
-              <label class="form-label" for="t-lalpath-price">Dr Lal PathLabs Price (₹)</label>
+              <label class="form-label" for="t-lalpath-price">Hy Patho Lab Price (₹)</label>
               <input type="number" id="t-lalpath-price" class="form-input" min="0" step="0.01" placeholder="Optional partner lab price">
             </div>
           </div>
@@ -176,15 +175,31 @@
     </div>
   </div>
 
-  <!-- Add Category Modal -->
+  <!-- Manage Categories Modal -->
+  <div class="modal-overlay" id="categories-list-modal">
+    <div class="modal modal-lg" style="max-width:620px">
+      <div class="modal-header">
+        <h3 class="modal-title">Manage Categories</h3>
+        <button class="modal-close" data-close-modal="categories-list-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="categories-list-body" style="max-height:60vh;overflow-y:auto"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="categories-list-modal">Close</button>
+        <button type="button" class="btn btn-primary" id="open-new-cat-from-list-btn">New Category</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Category Modal -->
   <div class="modal-overlay" id="category-modal">
     <div class="modal" style="max-width:460px">
       <div class="modal-header">
-        <h3 class="modal-title">Add Test Category</h3>
+        <h3 class="modal-title" id="category-modal-title">Add Test Category</h3>
         <button class="modal-close" data-close-modal="category-modal">&times;</button>
       </div>
       <form id="category-form">
         <div class="modal-body">
+          <input type="hidden" id="c-id">
           <div class="form-group">
             <label class="form-label" for="c-name">Category Name *</label>
             <input type="text" id="c-name" class="form-input" placeholder="e.g. Vitamin Tests" required>
@@ -193,10 +208,22 @@
             <label class="form-label" for="c-desc">Description</label>
             <textarea id="c-desc" class="form-input" placeholder="Category description..."></textarea>
           </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="c-sort">Sort Order</label>
+              <input type="number" id="c-sort" class="form-input" min="0" value="0">
+            </div>
+            <div class="form-group" style="display:flex;align-items:flex-end;padding-bottom:8px">
+              <label class="switch-label">
+                <input type="checkbox" id="c-active" class="switch-input" checked>
+                <span>Active</span>
+              </label>
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-close-modal="category-modal">Cancel</button>
-          <button type="submit" class="btn btn-primary" id="c-submit-btn">Create Category</button>
+          <button type="submit" class="btn btn-primary" id="c-submit-btn">Save Category</button>
         </div>
       </form>
     </div>
@@ -214,20 +241,24 @@
 
       async function loadMetadata() {
         const [catRes, brRes] = await Promise.all([
-          API.get('/categories').catch(() => []),
+          API.get('/categories?include_inactive=1').catch(() => []),
           API.get('/branches').catch(() => []),
         ]);
         categories = AdminCommon.unwrapList(catRes, ['categories', 'data']);
         branches = AdminCommon.unwrapList(brRes, ['branches', 'data']);
 
         const filterCat = document.getElementById('test-cat-filter');
-        const formCat = document.getElementById('t-category');
+        const catBox = document.getElementById('t-categories-box');
         filterCat.innerHTML = '<option value="">All Categories</option>';
-        formCat.innerHTML = '';
         categories.forEach(c => {
-          filterCat.innerHTML += `<option value="${c.id}">${UI.escapeHtml(c.name)}</option>`;
-          formCat.innerHTML += `<option value="${c.id}">${UI.escapeHtml(c.name)}</option>`;
+          filterCat.innerHTML += `<option value="${c.id}">${UI.escapeHtml(c.name)}${c.is_active === 0 ? ' (Inactive)' : ''}</option>`;
         });
+        catBox.innerHTML = categories.map(c => `
+          <label class="checkbox-pill">
+            <input type="checkbox" name="t-category" value="${c.id}">
+            <span>${UI.escapeHtml(c.name)}${c.is_active === 0 ? ' (Inactive)' : ''}</span>
+          </label>
+        `).join('');
 
         const brBox = document.getElementById('t-branches-box');
         brBox.innerHTML = branches.map(b => `
@@ -236,6 +267,54 @@
             <span>${UI.escapeHtml(b.name)}</span>
           </label>
         `).join('');
+        renderCategoriesList();
+      }
+
+      function renderCategoriesList() {
+        const body = document.getElementById('categories-list-body');
+        if (!body) return;
+        if (!categories.length) {
+          body.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--muted)">No categories yet.</div>';
+          return;
+        }
+        body.innerHTML = categories.map(c => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid rgba(20,99,197,0.12);border-radius:12px;margin-bottom:8px;background:#fff">
+            <div style="min-width:0;flex:1">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <strong style="color:var(--navy)">${UI.escapeHtml(c.name)}</strong>
+                <span class="badge ${c.is_active === 0 ? 'badge-gray' : 'badge-green'}">${c.is_active === 0 ? 'Inactive' : 'Active'}</span>
+                <span class="badge badge-blue">${Number(c.test_count || 0)} tests</span>
+              </div>
+              ${c.description ? `<div style="font-size:12px;color:var(--muted);margin-top:2px">${UI.escapeHtml(c.description)}</div>` : ''}
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm edit-cat-btn" data-id="${c.id}">Edit</button>
+          </div>
+        `).join('');
+        body.querySelectorAll('.edit-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => openCategoryModal(btn.dataset.id));
+        });
+      }
+
+      function openCategoryModal(id = null) {
+        const form = document.getElementById('category-form');
+        form.reset();
+        document.getElementById('c-id').value = id || '';
+        document.getElementById('category-modal-title').textContent = id ? 'Edit Test Category' : 'Add Test Category';
+        document.getElementById('c-submit-btn').textContent = id ? 'Save Changes' : 'Create Category';
+
+        if (id) {
+          const cat = categories.find(x => String(x.id) === String(id));
+          if (cat) {
+            document.getElementById('c-name').value = cat.name || '';
+            document.getElementById('c-desc').value = cat.description || '';
+            document.getElementById('c-sort').value = cat.sort_order ?? 0;
+            document.getElementById('c-active').checked = cat.is_active !== 0;
+          }
+        } else {
+          document.getElementById('c-sort').value = 0;
+          document.getElementById('c-active').checked = true;
+        }
+        UI.openModal('category-modal');
       }
 
       async function loadTests() {
@@ -248,6 +327,13 @@
         }
       }
 
+      function getTestCatIds(t) {
+        if (Array.isArray(t.category_ids) && t.category_ids.length) {
+          return t.category_ids.map(Number);
+        }
+        return t.category_id ? [Number(t.category_id)] : [];
+      }
+
       function applyFilters() {
         const q = document.getElementById('test-search').value.trim().toLowerCase();
         const catId = document.getElementById('test-cat-filter').value;
@@ -255,7 +341,7 @@
 
         const filtered = allTests.filter(t => {
           if (q && !(t.name || '').toLowerCase().includes(q) && !(t.test_code || '').toLowerCase().includes(q)) return false;
-          if (catId && String(t.category_id) !== String(catId)) return false;
+          if (catId && !getTestCatIds(t).includes(Number(catId))) return false;
           if (st !== '' && String(t.is_active ? 1 : 0) !== st) return false;
           return true;
         });
@@ -264,10 +350,20 @@
         renderTests(filtered);
       }
 
+      function getCategoryNames(t) {
+        if (Array.isArray(t.category_names) && t.category_names.length) return t.category_names;
+        const ids = getTestCatIds(t);
+        const names = ids.map(id => {
+          const c = categories.find(x => Number(x.id) === id);
+          return c ? c.name : '';
+        }).filter(Boolean);
+        if (names.length) return names;
+        if (t.category_name) return [t.category_name];
+        return ['—'];
+      }
+
       function getCategoryName(t) {
-        if (t.category_name) return t.category_name;
-        const c = categories.find(x => String(x.id) === String(t.category_id));
-        return c ? c.name : '—';
+        return getCategoryNames(t).join(', ');
       }
 
       function renderTests(list) {
@@ -288,13 +384,13 @@
               <div style="font-weight:600">${UI.escapeHtml(t.name)}</div>
               <div style="font-size:var(--fs-xs);color:var(--muted)">${t.home_collection_available ? 'Home Collection' : 'Branch Only'}</div>
             </td>
-            <td><span class="badge badge-blue">${UI.escapeHtml(getCategoryName(t))}</span></td>
+            <td><div style="display:flex;flex-wrap:wrap;gap:4px">${getCategoryNames(t).map(n => `<span class="badge badge-blue">${UI.escapeHtml(n)}</span>`).join('')}</div></td>
             <td>
               ${t.discounted_price ? `<span class="price-original">${UI.formatCurrency(t.price)}</span><strong>${UI.formatCurrency(t.discounted_price)}</strong>` : `<strong>${UI.formatCurrency(t.price)}</strong>`}
               <div style="font-size:11px;color:var(--muted);margin-top:2px">
                 ${t.thyrocare_price != null ? `Thyrocare: ${UI.formatCurrency(t.thyrocare_price)}` : ''}
                 ${t.thyrocare_price != null && t.lalpath_price != null ? ' · ' : ''}
-                ${t.lalpath_price != null ? `Lal: ${UI.formatCurrency(t.lalpath_price)}` : ''}
+                ${t.lalpath_price != null ? `Hy Patho: ${UI.formatCurrency(t.lalpath_price)}` : ''}
               </div>
             </td>
             <td>
@@ -329,7 +425,7 @@
             <div class="data-card-meta">
               <div>Ranchi Path<strong>${UI.formatCurrency(t.discounted_price || t.price)}</strong></div>
               ${t.thyrocare_price != null ? `<div>Thyrocare<strong>${UI.formatCurrency(t.thyrocare_price)}</strong></div>` : ''}
-              ${t.lalpath_price != null ? `<div>Lal PathLabs<strong>${UI.formatCurrency(t.lalpath_price)}</strong></div>` : ''}
+              ${t.lalpath_price != null ? `<div>Hy Patho Lab<strong>${UI.formatCurrency(t.lalpath_price)}</strong></div>` : ''}
               <div>Sample<strong>${UI.escapeHtml(t.sample_type || 'Blood')}</strong></div>
               <div>Report<strong>${UI.escapeHtml(t.report_time || '24 hours')}</strong></div>
             </div>
@@ -371,7 +467,10 @@
 
         if (test) {
           document.getElementById('t-code').value = test.test_code || '';
-          document.getElementById('t-category').value = test.category_id || '';
+          const catIds = getTestCatIds(test).map(String);
+          document.querySelectorAll('input[name="t-category"]').forEach(cb => {
+            cb.checked = catIds.includes(String(cb.value));
+          });
           document.getElementById('t-name').value = test.name || '';
           document.getElementById('t-desc').value = test.description || '';
           document.getElementById('t-price').value = test.price ?? '';
@@ -395,6 +494,7 @@
           document.getElementById('t-prep').value = 'No special preparation required';
           document.getElementById('t-home').checked = true;
           document.getElementById('t-active').checked = true;
+          document.querySelectorAll('input[name="t-category"]').forEach(cb => { cb.checked = false; });
           document.querySelectorAll('input[name="t-branch"]').forEach(cb => { cb.checked = true; });
         }
 
@@ -455,14 +555,25 @@
         document.getElementById('test-cat-filter').addEventListener('change', applyFilters);
         document.getElementById('test-status-filter').addEventListener('change', applyFilters);
         document.getElementById('add-test-btn').addEventListener('click', () => openTestModal(null));
+        document.getElementById('manage-categories-btn').addEventListener('click', () => {
+          renderCategoriesList();
+          UI.openModal('categories-list-modal');
+        });
+        document.getElementById('open-new-cat-from-list-btn').addEventListener('click', () => {
+          openCategoryModal(null);
+        });
         document.getElementById('add-category-btn').addEventListener('click', () => {
-          document.getElementById('category-form').reset();
-          UI.openModal('category-modal');
+          openCategoryModal(null);
         });
 
         document.getElementById('test-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const id = document.getElementById('t-id').value;
+          const category_ids = Array.from(document.querySelectorAll('input[name="t-category"]:checked')).map(cb => Number(cb.value));
+          if (!category_ids.length) {
+            UI.toast('Please select at least one category', 'error');
+            return;
+          }
           const branch_ids = Array.from(document.querySelectorAll('input[name="t-branch"]:checked')).map(cb => Number(cb.value));
           const discountVal = document.getElementById('t-discount-price').value;
           const thyrocareVal = document.getElementById('t-thyrocare-price').value;
@@ -472,7 +583,8 @@
           const payload = {
             test_code: document.getElementById('t-code').value.trim(),
             name: document.getElementById('t-name').value.trim(),
-            category_id: Number(document.getElementById('t-category').value),
+            category_id: category_ids[0],
+            category_ids,
             description: document.getElementById('t-desc').value.trim(),
             price: Number(document.getElementById('t-price').value),
             discounted_price: discountVal !== '' ? Number(discountVal) : null,
@@ -510,17 +622,27 @@
         document.getElementById('category-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const btn = document.getElementById('c-submit-btn');
+          const catId = document.getElementById('c-id').value;
+          const payload = {
+            name: document.getElementById('c-name').value.trim(),
+            description: document.getElementById('c-desc').value.trim(),
+            sort_order: Number(document.getElementById('c-sort').value || 0),
+            is_active: document.getElementById('c-active').checked ? 1 : 0,
+          };
           UI.setButtonLoading(btn, true);
           try {
-            await API.post('/admin/categories', {
-              name: document.getElementById('c-name').value.trim(),
-              description: document.getElementById('c-desc').value.trim(),
-            });
-            UI.toast('Category created', 'success');
+            if (catId) {
+              await API.put(`/admin/categories/${catId}`, payload);
+              UI.toast('Category updated', 'success');
+            } else {
+              await API.post('/admin/categories', payload);
+              UI.toast('Category created', 'success');
+            }
             UI.closeModal('category-modal');
             await loadMetadata();
+            await loadTests();
           } catch (err) {
-            UI.toast(err.message || 'Failed to create category', 'error');
+            UI.toast(err.message || 'Failed to save category', 'error');
           } finally {
             UI.setButtonLoading(btn, false);
           }

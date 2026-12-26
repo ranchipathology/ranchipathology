@@ -70,11 +70,11 @@ async function listTests(request, env, origin) {
 
   if (category) {
     if (/^\d+$/.test(category)) {
-      conditions.push('t.category_id = ?');
-      params.push(Number(category));
+      conditions.push('(t.category_id = ? OR EXISTS (SELECT 1 FROM test_category_links tcl WHERE tcl.test_id = t.id AND tcl.category_id = ?))');
+      params.push(Number(category), Number(category));
     } else {
-      conditions.push('c.slug = ?');
-      params.push(category);
+      conditions.push('(c.slug = ? OR EXISTS (SELECT 1 FROM test_category_links tcl INNER JOIN test_categories c2 ON c2.id = tcl.category_id WHERE tcl.test_id = t.id AND c2.slug = ?))');
+      params.push(category, category);
     }
   }
 
@@ -104,7 +104,28 @@ async function listTests(request, env, origin) {
 
   const { results } = await env.DB.prepare(query).bind(...params).all();
 
-  return jsonResponse({ tests: results, count: results.length }, 200, origin);
+  const { results: links } = await env.DB.prepare(
+    `SELECT tcl.test_id, tcl.category_id, tc.name AS category_name, tc.slug AS category_slug
+     FROM test_category_links tcl
+     INNER JOIN test_categories tc ON tc.id = tcl.category_id
+     ORDER BY tc.sort_order ASC, tc.name ASC`
+  ).all().catch(() => ({ results: [] }));
+
+  const linkMap = new Map();
+  for (const l of (links || [])) {
+    if (!linkMap.has(l.test_id)) linkMap.set(l.test_id, []);
+    linkMap.get(l.test_id).push(l);
+  }
+
+  const enriched = (results || []).map(t => {
+    const tLinks = linkMap.get(t.id) || [];
+    const catIds = Array.from(new Set([t.category_id, ...tLinks.map(x => x.category_id)].filter(Boolean).map(Number)));
+    const catNames = Array.from(new Set([t.category_name, ...tLinks.map(x => x.category_name)].filter(Boolean)));
+    const catSlugs = Array.from(new Set([t.category_slug, ...tLinks.map(x => x.category_slug)].filter(Boolean)));
+    return { ...t, category_ids: catIds, category_names: catNames, category_slugs: catSlugs };
+  });
+
+  return jsonResponse({ tests: enriched, count: enriched.length }, 200, origin);
 }
 
 async function getTestById(id, env, origin) {
@@ -128,10 +149,21 @@ async function getTestById(id, env, origin) {
      ORDER BY b.sort_order ASC`
   ).bind(Number(id)).all();
 
-  return jsonResponse({ test: { ...test, branches } }, 200, origin);
+  const { results: catLinks } = await env.DB.prepare(
+    `SELECT tcl.category_id, tc.name AS category_name, tc.slug AS category_slug
+     FROM test_category_links tcl
+     INNER JOIN test_categories tc ON tc.id = tcl.category_id
+     WHERE tcl.test_id = ?`
+  ).bind(Number(id)).all().catch(() => ({ results: [] }));
+
+  const category_ids = Array.from(new Set([test.category_id, ...(catLinks || []).map(x => x.category_id)].filter(Boolean).map(Number)));
+  const category_names = Array.from(new Set([test.category_name, ...(catLinks || []).map(x => x.category_name)].filter(Boolean)));
+
+  return jsonResponse({ test: { ...test, branches, category_ids, category_names } }, 200, origin);
 }
 
 async function listCategories(request, env, origin) {
+  await ensureLabSchema(env.DB);
   const url = new URL(request.url);
   const includeInactive = url.searchParams.get('include_inactive') === '1';
 
@@ -144,7 +176,10 @@ async function listCategories(request, env, origin) {
   const whereClause = isAdmin ? '' : 'WHERE c.is_active = 1';
   const { results } = await env.DB.prepare(
     `SELECT c.*,
-            (SELECT COUNT(*) FROM tests t WHERE t.category_id = c.id AND t.is_active = 1) AS test_count
+            (SELECT COUNT(*) FROM tests t
+             WHERE t.is_active = 1
+               AND (t.category_id = c.id OR EXISTS (SELECT 1 FROM test_category_links tcl WHERE tcl.test_id = t.id AND tcl.category_id = c.id))
+            ) AS test_count
      FROM test_categories c
      ${whereClause}
      ORDER BY c.sort_order ASC, c.name ASC`
@@ -186,7 +221,7 @@ async function createTest(request, env, origin) {
     return errorResponse('Invalid Thyrocare price', 400, origin);
   }
   if (lalpathPrice !== null && (isNaN(lalpathPrice) || lalpathPrice < 0)) {
-    return errorResponse('Invalid Dr Lal PathLabs price', 400, origin);
+    return errorResponse('Invalid Hy Patho Lab price', 400, origin);
   }
 
   const category = await env.DB.prepare('SELECT id FROM test_categories WHERE id = ?').bind(categoryId).first();
@@ -221,6 +256,17 @@ async function createTest(request, env, origin) {
   ).run();
 
   const testId = result.meta.last_row_id;
+
+  // Link multiple categories (always include primary categoryId)
+  const rawCatIds = Array.isArray(body.category_ids) && body.category_ids.length > 0
+    ? body.category_ids.map(Number).filter(n => !isNaN(n) && n > 0)
+    : [categoryId];
+  const uniqueCatIds = Array.from(new Set([categoryId, ...rawCatIds]));
+  await env.DB.batch(
+    uniqueCatIds.map(cid =>
+      env.DB.prepare('INSERT OR IGNORE INTO test_category_links (test_id, category_id) VALUES (?, ?)').bind(testId, cid)
+    )
+  );
 
   // Link branches (either specified branch_ids or all active branches)
   if (Array.isArray(body.branch_ids) && body.branch_ids.length > 0) {
@@ -278,8 +324,13 @@ async function updateTest(id, request, env, origin) {
     return errorResponse('Invalid Thyrocare price', 400, origin);
   }
   if (lalpathPrice !== null && (isNaN(lalpathPrice) || lalpathPrice < 0)) {
-    return errorResponse('Invalid Dr Lal PathLabs price', 400, origin);
+    return errorResponse('Invalid Hy Patho Lab price', 400, origin);
   }
+
+  const rawUpdateCats = Array.isArray(body.category_ids) && body.category_ids.length > 0
+    ? Array.from(new Set(body.category_ids.map(Number).filter(n => !isNaN(n) && n > 0)))
+    : null;
+  const effectivePrimaryCat = rawUpdateCats ? rawUpdateCats[0] : (body.category_id !== undefined ? Number(body.category_id) : existing.category_id);
 
   await env.DB.prepare(
     `UPDATE tests SET
@@ -291,7 +342,7 @@ async function updateTest(id, request, env, origin) {
   ).bind(
     testCode,
     name,
-    categoryId,
+    effectivePrimaryCat,
     body.description !== undefined ? sanitizeString(body.description) : existing.description,
     price,
     discountedPrice,
@@ -306,6 +357,17 @@ async function updateTest(id, request, env, origin) {
     body.is_active !== undefined ? (body.is_active ? 1 : 0) : existing.is_active,
     testId
   ).run();
+
+  if (rawUpdateCats) {
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM test_category_links WHERE test_id = ?').bind(testId),
+      ...rawUpdateCats.map(cid =>
+        env.DB.prepare('INSERT OR IGNORE INTO test_category_links (test_id, category_id) VALUES (?, ?)').bind(testId, cid)
+      ),
+    ]);
+  } else if (body.category_id !== undefined) {
+    await env.DB.prepare('INSERT OR IGNORE INTO test_category_links (test_id, category_id) VALUES (?, ?)').bind(testId, effectivePrimaryCat).run();
+  }
 
   if (Array.isArray(body.branch_ids)) {
     const stmts = [
@@ -337,6 +399,7 @@ async function deactivateTest(id, request, env, origin) {
   if (!existing) return errorResponse('Test not found', 404, origin);
 
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM test_category_links WHERE test_id = ?').bind(testId),
     env.DB.prepare('DELETE FROM test_branches WHERE test_id = ?').bind(testId),
     env.DB.prepare('DELETE FROM package_tests WHERE test_id = ?').bind(testId),
     env.DB.prepare('DELETE FROM tests WHERE id = ?').bind(testId),

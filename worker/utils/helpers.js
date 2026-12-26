@@ -495,12 +495,18 @@ export async function ensureLabSchema(db) {
     'ALTER TABLE packages ADD COLUMN thyrocare_price REAL DEFAULT NULL',
     'ALTER TABLE packages ADD COLUMN lalpath_price REAL DEFAULT NULL',
     "ALTER TABLE bookings ADD COLUMN selected_lab TEXT DEFAULT 'ranchi_pathology'",
+    `CREATE TABLE IF NOT EXISTS test_category_links (
+      test_id INTEGER NOT NULL,
+      category_id INTEGER NOT NULL,
+      PRIMARY KEY (test_id, category_id)
+    )`,
+    'INSERT OR IGNORE INTO test_category_links (test_id, category_id) SELECT id, category_id FROM tests WHERE category_id IS NOT NULL',
   ];
   for (const sql of stmts) {
     try {
       await db.prepare(sql).run();
     } catch {
-      // Column already exists
+      // Column or table already exists
     }
   }
   labSchemaEnsured = true;
@@ -509,7 +515,7 @@ export async function ensureLabSchema(db) {
 export function normalizeLabKey(lab) {
   const v = String(lab || '').trim().toLowerCase();
   if (v === 'thyrocare') return 'thyrocare';
-  if (v === 'lal_pathlabs' || v === 'lalpath' || v === 'dr_lal_pathlabs') return 'lal_pathlabs';
+  if (v === 'lal_pathlabs' || v === 'lalpath' || v === 'dr_lal_pathlabs' || v === 'hypatholab' || v === 'hy_patho_lab' || v === 'hypatho') return 'lal_pathlabs';
   return 'ranchi_pathology';
 }
 
