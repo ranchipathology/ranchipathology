@@ -86,6 +86,7 @@ const AdminCommon = (() => {
         { id: 'tests', label: 'Tests', href: '/admin/tests.html', icon: 'flask' },
         { id: 'packages', label: 'Packages', href: '/admin/packages.html', icon: 'package' },
         { id: 'offers', label: 'Offers', href: '/admin/offers.html', icon: 'tag' },
+        { id: 'promotions', label: 'Promotions', href: '/admin/promotions.html', icon: 'activity' },
         { id: 'branches', label: 'Branches & Slots', href: '/admin/branches.html', icon: 'building' },
       ],
     },

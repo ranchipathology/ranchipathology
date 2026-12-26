@@ -503,6 +503,19 @@ export async function ensureLabSchema(db) {
       category_id INTEGER NOT NULL,
       PRIMARY KEY (test_id, category_id)
     )`,
+    `CREATE TABLE IF NOT EXISTS promotions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      media_type TEXT NOT NULL DEFAULT 'image',
+      media_url TEXT NOT NULL,
+      link_url TEXT DEFAULT NULL,
+      duration_seconds INTEGER NOT NULL DEFAULT 5,
+      start_date TEXT DEFAULT NULL,
+      end_date TEXT DEFAULT NULL,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT DEFAULT (datetime('now')),
+      updated_at TEXT DEFAULT (datetime('now'))
+    )`,
     'INSERT OR IGNORE INTO test_category_links (test_id, category_id) SELECT id, category_id FROM tests WHERE category_id IS NOT NULL',
   ];
   for (const sql of stmts) {

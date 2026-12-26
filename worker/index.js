@@ -10,6 +10,7 @@ import { handleBranchRoutes } from './routes/branches.js';
 import { handleBookingRoutes } from './routes/bookings.js';
 import { handlePaymentRoutes } from './routes/payments.js';
 import { handleOfferRoutes } from './routes/offers.js';
+import { handlePromotionRoutes } from './routes/promotions.js';
 import { handleReportRoutes } from './routes/reports.js';
 import { handleWhatsAppRoutes } from './routes/whatsapp.js';
 import { handleDashboardRoutes } from './routes/dashboard.js';
@@ -23,6 +24,7 @@ const ROUTE_HANDLERS = [
   handleBookingRoutes,
   handlePaymentRoutes,
   handleOfferRoutes,
+  handlePromotionRoutes,
   handleReportRoutes,
   handleWhatsAppRoutes,
   handleDashboardRoutes,
@@ -74,7 +76,8 @@ export default {
         path.startsWith('/api/packages/') ||
         path === '/api/branches' ||
         /^\/api\/branches\/\d+$/.test(path) ||
-        path === '/api/offers/active'
+        path === '/api/offers/active' ||
+        path === '/api/promotions/active'
       );
 
     try {
@@ -109,7 +112,7 @@ export default {
             return cachedRes;
           }
           if (method !== 'GET' && path.startsWith('/api/admin/') && res.status < 400 && typeof caches !== 'undefined' && caches.default && ctx && typeof ctx.waitUntil === 'function') {
-            const purgePaths = ['/api/tests', '/api/packages', '/api/categories', '/api/branches', '/api/offers/active'];
+            const purgePaths = ['/api/tests', '/api/packages', '/api/categories', '/api/branches', '/api/offers/active', '/api/promotions/active'];
             ctx.waitUntil(Promise.all(purgePaths.map(p => caches.default.delete(new Request(`${url.origin}${p}`, { method: 'GET' })))));
           }
           return res;

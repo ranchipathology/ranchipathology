@@ -1429,11 +1429,70 @@
       if (Components.initMotionSystem) Components.initMotionSystem(container);
     }
 
-    // 12. Run on page load
+    // 12. Home Screen Promotion Popup
+    async function loadHomePromotion() {
+      try {
+        const res = await API.get('/promotions/active');
+        const promos = res.promotions || [];
+        if (!promos.length) return;
+        const promo = promos[0];
+        const dismissKey = `rp_promo_seen_${promo.id}`;
+        if (sessionStorage.getItem(dismissKey) === '1') return;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'rp-promo-overlay';
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:1400;background:rgba(4,28,54,0.58);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity 0.25s ease;';
+
+        const card = document.createElement('div');
+        card.style.cssText = 'position:relative;width:100%;max-width:460px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 24px 60px rgba(0,25,70,0.35);transform:scale(0.95);transition:transform 0.3s cubic-bezier(0.23,1,0.32,1);';
+
+        const durSec = Number(promo.duration_seconds || 0);
+        const mediaHtml = promo.media_type === 'video'
+          ? `<video src="${UI.escapeHtml(promo.media_url)}" autoplay muted loop playsinline style="width:100%;max-height:62vh;object-fit:cover;display:block;background:#0f172a;"></video>`
+          : `<img src="${UI.escapeHtml(promo.media_url)}" alt="${UI.escapeHtml(promo.title)}" style="width:100%;max-height:62vh;object-fit:cover;display:block;background:#eff4ff;">`;
+
+        card.innerHTML = `
+          <button type="button" id="rp-promo-close" aria-label="Close promotion" style="position:absolute;top:10px;right:10px;z-index:3;width:34px;height:34px;border:none;border-radius:50%;background:rgba(255,255,255,0.94);color:#041c36;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.2);display:inline-flex;align-items:center;justify-content:center;">&times;</button>
+          ${promo.link_url ? `<a href="${UI.escapeHtml(promo.link_url)}" style="display:block;text-decoration:none;">${mediaHtml}</a>` : mediaHtml}
+          <div style="padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <div style="font-size:15px;font-weight:800;color:#003e97;line-height:1.25;">${UI.escapeHtml(promo.title)}</div>
+            ${promo.link_url ? `<a href="${UI.escapeHtml(promo.link_url)}" class="btn btn-primary btn-sm">View →</a>` : ''}
+          </div>
+          ${durSec > 0 ? `<div style="height:4px;background:#e6eeff;width:100%;overflow:hidden;"><div id="rp-promo-bar" style="height:100%;width:100%;background:linear-gradient(90deg,#1455c0,#55d6f6);transform-origin:left;transform:scaleX(1);transition:transform ${durSec}s linear;"></div></div>` : ''}
+        `;
+
+        overlay.appendChild(card);
+        document.body.appendChild(overlay);
+
+        requestAnimationFrame(() => {
+          overlay.style.opacity = '1';
+          card.style.transform = 'scale(1)';
+          const bar = card.querySelector('#rp-promo-bar');
+          if (bar) {
+            requestAnimationFrame(() => { bar.style.transform = 'scaleX(0)'; });
+          }
+        });
+
+        let timer = null;
+        const closePromo = () => {
+          clearTimeout(timer);
+          sessionStorage.setItem(dismissKey, '1');
+          overlay.style.opacity = '0';
+          card.style.transform = 'scale(0.95)';
+          setTimeout(() => overlay.remove(), 260);
+        };
+        card.querySelector('#rp-promo-close').addEventListener('click', closePromo);
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) closePromo(); });
+        if (durSec > 0) timer = setTimeout(closePromo, durSec * 1000);
+      } catch (_) {}
+    }
+
+    // 13. Run on page load
     document.addEventListener('DOMContentLoaded', () => {
       loadCategories();
       loadPackages();
       loadBranches();
+      loadHomePromotion();
     });
   </script>
 </body>
