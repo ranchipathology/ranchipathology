@@ -516,6 +516,15 @@ export async function ensureLabSchema(db) {
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS broadcast_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      link_url TEXT DEFAULT NULL,
+      image_url TEXT DEFAULT NULL,
+      created_by INTEGER DEFAULT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    )`,
     'INSERT OR IGNORE INTO test_category_links (test_id, category_id) SELECT id, category_id FROM tests WHERE category_id IS NOT NULL',
   ];
   for (const sql of stmts) {

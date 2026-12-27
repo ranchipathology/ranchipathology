@@ -915,10 +915,98 @@ const Components = (() => {
     }, { passive: true });
   }
 
+  /* ─── Broadcast Notification Banner (Admin → Everyone) ─── */
+  async function initBroadcastNotifications() {
+    if (window.location.pathname.startsWith('/admin')) return;
+    try {
+      const res = await fetch('/api/notifications/latest');
+      if (!res.ok) return;
+      const data = await res.json();
+      const n = data && data.notification;
+      if (!n || !n.id || !n.title) return;
+
+      const lastSeen = Number(localStorage.getItem('rp_last_broadcast_id') || 0);
+      if (Number(n.id) <= lastSeen) return;
+
+      // OS/mobile notification tray popup if user already granted permission
+      if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.ready.then((reg) => {
+          reg.showNotification(n.title, {
+            body: n.message || '',
+            icon: '/assets/images/icon-192.png',
+            badge: '/assets/images/icon-192.png',
+            data: { url: n.link_url || '/' },
+            tag: `rp-broadcast-${n.id}`,
+          }).catch(() => {});
+        }).catch(() => {});
+      }
+
+      if (document.getElementById('rp-broadcast-banner')) return;
+      const bar = document.createElement('div');
+      bar.id = 'rp-broadcast-banner';
+      bar.setAttribute('role', 'status');
+      bar.style.cssText = 'position:fixed;top:14px;left:50%;transform:translate(-50%,-18px);opacity:0;z-index:1350;width:min(94vw,480px);background:#ffffff;border:1.5px solid rgba(20,99,197,0.22);border-radius:16px;padding:12px 14px;box-shadow:0 16px 40px rgba(0,40,110,0.2);display:flex;align-items:flex-start;gap:12px;transition:transform 280ms cubic-bezier(0.22,1,0.36,1),opacity 220ms ease;';
+
+      const canAsk = 'Notification' in window && Notification.permission === 'default';
+      bar.innerHTML = `
+        <div style="width:36px;height:36px;border-radius:12px;background:#eff4ff;color:#1455c0;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          ${icon('bell')}
+        </div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:800;color:#003e97;line-height:1.25;margin-bottom:2px"></div>
+          <div style="font-size:12.5px;color:#434653;line-height:1.4"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            ${n.link_url ? `<a id="rp-bc-open" class="btn btn-primary btn-sm" style="min-height:32px;padding:4px 12px;font-size:12px">View</a>` : ''}
+            ${canAsk ? `<button type="button" id="rp-bc-allow" class="btn btn-secondary btn-sm" style="min-height:32px;padding:4px 10px;font-size:12px">Allow Alerts</button>` : ''}
+          </div>
+        </div>
+        <button type="button" id="rp-bc-close" aria-label="Dismiss notification" style="width:32px;height:32px;border:none;border-radius:50%;background:#eff4ff;color:#041c36;font-size:18px;font-weight:700;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center">&times;</button>
+      `;
+
+      // Safe text assignment (prevents XSS)
+      const textWrap = bar.children[1];
+      textWrap.children[0].textContent = n.title;
+      textWrap.children[1].textContent = n.message || '';
+      const openLink = bar.querySelector('#rp-bc-open');
+      if (openLink && n.link_url) openLink.href = n.link_url;
+
+      document.body.appendChild(bar);
+      requestAnimationFrame(() => {
+        bar.style.transform = 'translate(-50%, 0)';
+        bar.style.opacity = '1';
+      });
+
+      const dismiss = () => {
+        localStorage.setItem('rp_last_broadcast_id', String(n.id));
+        bar.style.transform = 'translate(-50%, -18px)';
+        bar.style.opacity = '0';
+        setTimeout(() => bar.remove(), 260);
+      };
+
+      const closeBtn = bar.querySelector('#rp-bc-close');
+      if (closeBtn) closeBtn.addEventListener('click', dismiss);
+      if (openLink) openLink.addEventListener('click', () => localStorage.setItem('rp_last_broadcast_id', String(n.id)));
+
+      const allowBtn = bar.querySelector('#rp-bc-allow');
+      if (allowBtn) {
+        allowBtn.addEventListener('click', async () => {
+          try {
+            const perm = await Notification.requestPermission();
+            if (perm === 'granted') allowBtn.textContent = 'Alerts On ✓';
+            else allowBtn.remove();
+          } catch {}
+        });
+      }
+
+      setTimeout(dismiss, 9000);
+    } catch {}
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => {
       initMotionSystem(document);
       initDockPill();
+      initBroadcastNotifications();
     }, 40);
     initPWA();
   });

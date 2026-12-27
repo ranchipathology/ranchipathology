@@ -79,7 +79,8 @@ export default {
         path === '/api/branches' ||
         /^\/api\/branches\/\d+$/.test(path) ||
         path === '/api/offers/active' ||
-        path === '/api/promotions/active'
+        path === '/api/promotions/active' ||
+        path === '/api/notifications/latest'
       );
 
     try {
@@ -117,7 +118,7 @@ export default {
           }
           if (!isPublicCacheable) {
             if (method !== 'GET' && path.startsWith('/api/admin/') && res.status < 400 && typeof caches !== 'undefined' && caches.default && ctx && typeof ctx.waitUntil === 'function') {
-              const purgePaths = ['/api/tests', '/api/packages', '/api/categories', '/api/branches', '/api/offers/active', '/api/promotions/active'];
+              const purgePaths = ['/api/tests', '/api/packages', '/api/categories', '/api/branches', '/api/offers/active', '/api/promotions/active', '/api/notifications/latest'];
               ctx.waitUntil(Promise.all(purgePaths.map(p => caches.default.delete(new Request(`${url.origin}${p}`, { method: 'GET' })))));
             }
             const privateRes = new Response(res.body, res);

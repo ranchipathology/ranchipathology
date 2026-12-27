@@ -18,12 +18,27 @@
           <div style="font-size:var(--fs-sm);color:var(--muted)">
             Manage popup images &amp; videos shown on the home screen with duration, schedule dates, pause &amp; delete controls.
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="add-promo-btn">New Promotion</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-secondary btn-sm" id="send-notif-btn">Send Notification</button>
+            <button type="button" class="btn btn-primary btn-sm" id="add-promo-btn">New Promotion</button>
+          </div>
         </div>
 
         <div id="promotions-grid" class="grid grid-3" style="gap:var(--space-5)">
           <div class="glass-card-static" style="grid-column:1/-1;text-align:center;padding:2.5rem;color:var(--muted)">Loading promotions...</div>
         </div>
+
+        <section style="margin-top:var(--space-8)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:var(--space-4);flex-wrap:wrap">
+            <div>
+              <h2 style="font-size:var(--fs-lg);font-weight:700;color:var(--navy)">Sent Notifications</h2>
+              <p style="font-size:var(--fs-xs);color:var(--muted)">Broadcast alerts shown to all visitors &amp; installed app users (with OS tray alert if allowed).</p>
+            </div>
+          </div>
+          <div id="broadcasts-list" style="display:flex;flex-direction:column;gap:12px">
+            <div class="glass-card-static" style="text-align:center;padding:1.5rem;color:var(--muted)">Loading sent notifications...</div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -103,6 +118,40 @@
     </div>
   </div>
 
+  <!-- Send Broadcast Notification Modal -->
+  <div class="modal-overlay" id="notif-modal">
+    <div class="modal" style="max-width:520px">
+      <div class="modal-header">
+        <h3 class="modal-title">Send Notification to Everyone</h3>
+        <button class="modal-close" data-close-modal="notif-modal">&times;</button>
+      </div>
+      <form id="notif-form">
+        <div class="modal-body">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:14px;line-height:1.5">
+            Every visitor &amp; installed app user will see this alert banner (and an OS/mobile notification tray popup if they enabled alerts).
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="nt-title">Notification Title *</label>
+            <input type="text" id="nt-title" class="form-input" maxlength="120" placeholder="e.g. Winter Health Offer — 40% OFF" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="nt-message">Message *</label>
+            <textarea id="nt-message" class="form-input" rows="3" maxlength="400" placeholder="e.g. Book Full Body Checkup at special price with free doorstep collection today!" required></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="nt-link">Click Link URL <span style="font-weight:400;color:var(--muted);font-size:12px">(Optional — e.g. /packages.html)</span></label>
+            <input type="text" id="nt-link" class="form-input" placeholder="/packages.html or /offers.html">
+          </div>
+          <input type="hidden" id="nt-image-url">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="notif-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="nt-submit-btn">Send to Everyone</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="/assets/js/components.js"></script>
   <script src="/assets/js/ui.js"></script>
   <script src="/assets/js/api.js"></script>
@@ -110,6 +159,7 @@
   <script>
     (() => {
       let promotions = [];
+      let broadcasts = [];
       let uploadedDataUrl = '';
 
       function todayStr() {
@@ -226,6 +276,7 @@
               </div>
               <div style="display:flex;gap:8px;padding-top:10px;border-top:1px solid rgba(20,99,197,0.08);flex-wrap:wrap">
                 <button class="btn btn-secondary btn-sm edit-promo-btn" data-id="${p.id}" style="flex:1">Edit</button>
+                <button class="btn btn-primary btn-sm notify-promo-btn" data-id="${p.id}" title="Send notification for this promotion">Notify</button>
                 <button class="btn btn-sm ${p.is_active ? 'btn-secondary' : 'btn-success'} toggle-promo-btn" data-id="${p.id}">
                   ${p.is_active ? 'Pause' : 'Resume'}
                 </button>
@@ -236,6 +287,7 @@
         }).join('');
 
         grid.querySelectorAll('.edit-promo-btn').forEach(btn => btn.addEventListener('click', () => openModal(btn.dataset.id)));
+        grid.querySelectorAll('.notify-promo-btn').forEach(btn => btn.addEventListener('click', () => openNotifModal(btn.dataset.id)));
         grid.querySelectorAll('.toggle-promo-btn').forEach(btn => btn.addEventListener('click', () => togglePause(btn.dataset.id, btn)));
         grid.querySelectorAll('.delete-promo-btn').forEach(btn => btn.addEventListener('click', () => deletePromo(btn.dataset.id, btn)));
       }
@@ -307,15 +359,99 @@
         }, 'Delete Promotion');
       }
 
+      async function loadBroadcasts() {
+        try {
+          const res = await API.get('/admin/broadcast-notifications');
+          broadcasts = res.notifications || [];
+          renderBroadcasts();
+        } catch (err) {
+          document.getElementById('broadcasts-list').innerHTML = `<div class="glass-card-static" style="color:var(--danger);padding:1rem">Failed to load notifications: ${UI.escapeHtml(err.message || '')}</div>`;
+        }
+      }
+
+      function renderBroadcasts() {
+        const list = document.getElementById('broadcasts-list');
+        if (!broadcasts.length) {
+          list.innerHTML = `<div class="glass-card-static" style="text-align:center;padding:1.5rem;color:var(--muted)">No notifications sent yet. Click <strong>Send Notification</strong> above to broadcast to everyone.</div>`;
+          return;
+        }
+        list.innerHTML = broadcasts.map(n => `
+          <div class="glass-card-static" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:14px 16px">
+            <div style="flex:1;min-width:220px">
+              <div style="font-size:15px;font-weight:700;color:var(--navy);margin-bottom:4px">${UI.escapeHtml(n.title)}</div>
+              <div style="font-size:13px;color:var(--dark-text);line-height:1.45;margin-bottom:6px">${UI.escapeHtml(n.message)}</div>
+              <div style="font-size:12px;color:var(--muted)">
+                Sent: ${UI.escapeHtml(String(n.created_at || '').slice(0, 16).replace('T', ' '))}
+                ${n.link_url ? ` · Link: <strong>${UI.escapeHtml(n.link_url)}</strong>` : ''}
+              </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger delete-notif-btn" data-id="${n.id}">Delete</button>
+          </div>
+        `).join('');
+        list.querySelectorAll('.delete-notif-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            UI.confirm('Delete this notification from history?', async () => {
+              UI.setButtonLoading(btn, true);
+              try {
+                await API.del(`/admin/broadcast-notifications/${id}`);
+                UI.toast('Notification deleted', 'success');
+                await loadBroadcasts();
+              } catch (err) {
+                UI.toast(err.message || 'Failed to delete notification', 'error');
+              } finally {
+                UI.setButtonLoading(btn, false);
+              }
+            }, 'Delete Notification');
+          });
+        });
+      }
+
+      function openNotifModal(promoId) {
+        const p = promoId ? promotions.find(x => String(x.id) === String(promoId)) : null;
+        document.getElementById('nt-title').value = p ? (p.title || '') : '';
+        document.getElementById('nt-message').value = p ? `Check out our latest offer: ${p.title || ''}! Book now on Ranchi Pathology.` : '';
+        document.getElementById('nt-link').value = p ? (p.link_url || '/offers.html') : '';
+        document.getElementById('nt-image-url').value = (p && p.media_type === 'image' && p.media_url && p.media_url.length <= 250000) ? p.media_url : '';
+        UI.openModal('notif-modal');
+      }
+
       document.addEventListener('DOMContentLoaded', async () => {
         await AdminCommon.init({
           page: 'promotions',
           title: 'Promotions',
-          subtitle: 'Home screen popup banners & videos with schedule and duration',
+          subtitle: 'Home screen popup banners, videos & broadcast notifications',
         });
-        await loadPromotions();
+        await Promise.all([loadPromotions(), loadBroadcasts()]);
 
         document.getElementById('add-promo-btn').addEventListener('click', () => openModal(null));
+        document.getElementById('send-notif-btn').addEventListener('click', () => openNotifModal(null));
+
+        document.getElementById('notif-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = document.getElementById('nt-submit-btn');
+          const payload = {
+            title: document.getElementById('nt-title').value.trim(),
+            message: document.getElementById('nt-message').value.trim(),
+            link_url: document.getElementById('nt-link').value.trim() || null,
+            image_url: document.getElementById('nt-image-url').value.trim() || null,
+          };
+          if (!payload.title || !payload.message) {
+            UI.toast('Title and message are required', 'error');
+            return;
+          }
+          UI.setButtonLoading(btn, true);
+          try {
+            await API.post('/admin/broadcast-notifications', payload);
+            UI.toast('Notification sent to everyone!', 'success');
+            UI.closeModal('notif-modal');
+            await loadBroadcasts();
+          } catch (err) {
+            UI.toast(err.message || 'Failed to send notification', 'error');
+          } finally {
+            UI.setButtonLoading(btn, false);
+          }
+        });
 
         document.getElementById('pr-file').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];

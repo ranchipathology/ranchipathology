@@ -9,6 +9,19 @@ export async function handlePromotionRoutes(request, env, path, method, origin) 
   if (path === '/api/promotions/active' && method === 'GET') {
     return listActivePromotions(env, origin);
   }
+  if (path === '/api/notifications/latest' && method === 'GET') {
+    return getLatestBroadcast(env, origin);
+  }
+  if (path === '/api/admin/broadcast-notifications' && method === 'GET') {
+    return listBroadcasts(request, env, origin);
+  }
+  if (path === '/api/admin/broadcast-notifications' && method === 'POST') {
+    return createBroadcast(request, env, origin);
+  }
+  const bcMatch = path.match(/^\/api\/admin\/broadcast-notifications\/(\d+)$/);
+  if (bcMatch && method === 'DELETE') {
+    return deleteBroadcast(bcMatch[1], request, env, origin);
+  }
   if (path === '/api/admin/promotions' && method === 'GET') {
     return listAllPromotions(request, env, origin);
   }
@@ -151,4 +164,83 @@ async function deletePromotion(id, request, env, origin) {
 
   await env.DB.prepare('DELETE FROM promotions WHERE id = ?').bind(promoId).run();
   return jsonResponse({ message: 'Promotion deleted permanently', id: promoId }, 200, origin);
+}
+
+function sanitizeSafeLink(raw) {
+  if (typeof raw !== 'string') return null;
+  const val = raw.trim();
+  if (!val) return null;
+  if (val.startsWith('/') && !val.startsWith('//')) return sanitizeString(val);
+  try {
+    const u = new URL(val);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return u.toString();
+  } catch {}
+  return null;
+}
+
+async function getLatestBroadcast(env, origin) {
+  await ensureLabSchema(env.DB);
+  const latest = await env.DB.prepare(
+    `SELECT id, title, message, link_url, image_url, created_at
+     FROM broadcast_notifications
+     ORDER BY id DESC
+     LIMIT 1`
+  ).first();
+  return jsonResponse({ notification: latest || null }, 200, origin);
+}
+
+async function listBroadcasts(request, env, origin) {
+  await ensureLabSchema(env.DB);
+  const { admin, error } = await authMiddleware(request, env);
+  if (error || !admin) return errorResponse(error || 'Unauthorized', 401, origin);
+
+  const { results } = await env.DB.prepare(
+    `SELECT id, title, message, link_url, image_url, created_by, created_at
+     FROM broadcast_notifications
+     ORDER BY id DESC
+     LIMIT 50`
+  ).all();
+  return jsonResponse({ notifications: results || [] }, 200, origin);
+}
+
+async function createBroadcast(request, env, origin) {
+  await ensureLabSchema(env.DB);
+  const { admin, error } = await authMiddleware(request, env);
+  if (error || !admin) return errorResponse(error || 'Unauthorized', 401, origin);
+
+  const body = await parseBody(request);
+  if (!body) return errorResponse('Invalid JSON body', 400, origin);
+
+  const title = sanitizeString(body.title || '').slice(0, 120);
+  const message = sanitizeString(body.message || '').slice(0, 400);
+  const linkUrl = sanitizeSafeLink(body.link_url);
+  const rawImg = typeof body.image_url === 'string' ? body.image_url.trim() : '';
+  const imageUrl = rawImg && rawImg.length <= 250000 ? rawImg : null;
+
+  if (!title) return errorResponse('Notification title is required', 400, origin);
+  if (!message) return errorResponse('Notification message is required', 400, origin);
+
+  const result = await env.DB.prepare(
+    `INSERT INTO broadcast_notifications (title, message, link_url, image_url, created_by)
+     VALUES (?, ?, ?, ?, ?)`
+  ).bind(title, message, linkUrl, imageUrl, admin.id || null).run();
+
+  const created = await env.DB.prepare(
+    'SELECT id, title, message, link_url, image_url, created_by, created_at FROM broadcast_notifications WHERE id = ?'
+  ).bind(result.meta.last_row_id).first();
+
+  return jsonResponse({ notification: created }, 201, origin);
+}
+
+async function deleteBroadcast(id, request, env, origin) {
+  await ensureLabSchema(env.DB);
+  const { admin, error } = await authMiddleware(request, env);
+  if (error || !admin) return errorResponse(error || 'Unauthorized', 401, origin);
+
+  const notifId = Number(id);
+  const existing = await env.DB.prepare('SELECT id FROM broadcast_notifications WHERE id = ?').bind(notifId).first();
+  if (!existing) return errorResponse('Notification not found', 404, origin);
+
+  await env.DB.prepare('DELETE FROM broadcast_notifications WHERE id = ?').bind(notifId).run();
+  return jsonResponse({ message: 'Notification deleted', id: notifId }, 200, origin);
 }
