@@ -67,13 +67,15 @@ export default {
     const isPublicCacheable =
       method === 'GET' &&
       !request.headers.get('Authorization') &&
+      !request.headers.get('Cookie') &&
+      !/\/admin(\/|$)/i.test(path) &&
       url.searchParams.get('include_inactive') !== '1' &&
       (
         path === '/api/categories' ||
         path === '/api/tests' ||
-        path.startsWith('/api/tests/') ||
+        /^\/api\/tests\/\d+$/.test(path) ||
         path === '/api/packages' ||
-        path.startsWith('/api/packages/') ||
+        /^\/api\/packages\/[^/]+$/.test(path) ||
         path === '/api/branches' ||
         /^\/api\/branches\/\d+$/.test(path) ||
         path === '/api/offers/active' ||
@@ -102,18 +104,26 @@ export default {
       for (const handler of ROUTE_HANDLERS) {
         const res = await handler(request, env, path, method, origin);
         if (res) {
-          if (isPublicCacheable && res.status === 200 && typeof caches !== 'undefined' && caches.default) {
+          if (isPublicCacheable && res.status === 200) {
             const cachedRes = new Response(res.body, res);
-            cachedRes.headers.set('Cache-Control', 'public, max-age=60, s-maxage=120, stale-while-revalidate=300');
-            const cacheKey = new Request(url.toString(), { method: 'GET' });
-            if (ctx && typeof ctx.waitUntil === 'function') {
-              ctx.waitUntil(caches.default.put(cacheKey, cachedRes.clone()));
+            cachedRes.headers.set('Cache-Control', 'public, max-age=120, s-maxage=300, stale-while-revalidate=600');
+            if (typeof caches !== 'undefined' && caches.default) {
+              const cacheKey = new Request(url.toString(), { method: 'GET' });
+              if (ctx && typeof ctx.waitUntil === 'function') {
+                ctx.waitUntil(caches.default.put(cacheKey, cachedRes.clone()));
+              }
             }
             return cachedRes;
           }
-          if (method !== 'GET' && path.startsWith('/api/admin/') && res.status < 400 && typeof caches !== 'undefined' && caches.default && ctx && typeof ctx.waitUntil === 'function') {
-            const purgePaths = ['/api/tests', '/api/packages', '/api/categories', '/api/branches', '/api/offers/active', '/api/promotions/active'];
-            ctx.waitUntil(Promise.all(purgePaths.map(p => caches.default.delete(new Request(`${url.origin}${p}`, { method: 'GET' })))));
+          if (!isPublicCacheable) {
+            if (method !== 'GET' && path.startsWith('/api/admin/') && res.status < 400 && typeof caches !== 'undefined' && caches.default && ctx && typeof ctx.waitUntil === 'function') {
+              const purgePaths = ['/api/tests', '/api/packages', '/api/categories', '/api/branches', '/api/offers/active', '/api/promotions/active'];
+              ctx.waitUntil(Promise.all(purgePaths.map(p => caches.default.delete(new Request(`${url.origin}${p}`, { method: 'GET' })))));
+            }
+            const privateRes = new Response(res.body, res);
+            privateRes.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+            privateRes.headers.set('Pragma', 'no-cache');
+            return privateRes;
           }
           return res;
         }

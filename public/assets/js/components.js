@@ -873,8 +873,53 @@ const Components = (() => {
     }
   }
 
+  /* ─── Sliding Active Pill for Floating Bottom Dock ─── */
+  function initDockPill() {
+    const nav = document.querySelector('.mobile-bottom-nav');
+    if (!nav || nav.dataset.pillBound === '1') return;
+    nav.dataset.pillBound = '1';
+
+    const pill = document.createElement('span');
+    pill.className = 'rp-dock-pill';
+    pill.setAttribute('aria-hidden', 'true');
+    nav.prepend(pill);
+    nav.classList.add('has-pill');
+
+    function moveTo(target, animate = true) {
+      if (!target) {
+        pill.style.opacity = '0';
+        return;
+      }
+      const navRect = nav.getBoundingClientRect();
+      const tRect = target.getBoundingClientRect();
+      if (tRect.width === 0) return;
+      const x = tRect.left - navRect.left;
+      if (!animate) pill.style.transition = 'none';
+      pill.style.width = `${tRect.width}px`;
+      pill.style.transform = `translate3d(${x}px, 0, 0)`;
+      pill.style.opacity = '1';
+      if (!animate) {
+        void pill.offsetWidth;
+        pill.style.transition = '';
+      }
+    }
+
+    moveTo(nav.querySelector('a.active'), false);
+
+    nav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('pointerdown', () => moveTo(link, true), { passive: true });
+    });
+
+    window.addEventListener('resize', () => {
+      moveTo(nav.querySelector('a.active'), false);
+    }, { passive: true });
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => initMotionSystem(document), 40);
+    setTimeout(() => {
+      initMotionSystem(document);
+      initDockPill();
+    }, 40);
     initPWA();
   });
 
