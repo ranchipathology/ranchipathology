@@ -45,6 +45,18 @@ export default {
     }
 
     const url = new URL(request.url);
+    const hostname = url.hostname.toLowerCase();
+
+    // Redirect *.workers.dev traffic to the custom domain (preserving path & query)
+    // Skip WhatsApp webhook POSTs so active webhooks don't break on 301
+    if (
+      hostname.endsWith('.workers.dev') &&
+      !(url.pathname === '/api/whatsapp/webhook' && request.method.toUpperCase() === 'POST')
+    ) {
+      const targetUrl = new URL(url.pathname + url.search, 'https://ranchipathology.in');
+      return Response.redirect(targetUrl.toString(), 301);
+    }
+
     // Normalize trailing slash (except root '/')
     const path = url.pathname.length > 1 && url.pathname.endsWith('/')
       ? url.pathname.slice(0, -1)
